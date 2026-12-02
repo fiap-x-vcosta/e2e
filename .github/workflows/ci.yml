@@ -68,7 +68,8 @@ jobs:
         run: ./scripts/compose.sh pull
 
       - name: Compose up
-        run: ./scripts/compose.sh up -d --wait --wait-timeout 180
+        # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
+        run: ./scripts/compose.sh up -d
 
       - name: Wait health endpoints
         run: |
