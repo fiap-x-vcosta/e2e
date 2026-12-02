@@ -1,0 +1,12 @@
+---
+description: Escopo da orquestração e2e
+alwaysApply: true
+---
+
+# Restrições do projeto (`e2e`)
+
+- Escopo: orquestração e2e — Compose local, BDD Reqnroll, Requestly, CI barato e `demo-up` / `demo-down` manuais para smokes GCP.
+- Smoke GCP canônico mora **aqui**; serviços individuais não têm smoke próprio.
+- README autocontido na org [`fiap-x-vcosta`](https://github.com/fiap-x-vcosta): sem referências a pastas fora do Git da org.
+- Proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`.
+- Canon de produto: [`fiap-x-vcosta/docs`](https://github.com/fiap-x-vcosta/docs) (C4, fluxos, eventos, ADRs).
