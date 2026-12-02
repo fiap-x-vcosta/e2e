@@ -12,15 +12,17 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 4. Naming: proibida a string que combina o produto com “videos” em camel/kebab/snake. Preferir `fiap-x`, `processamento`, `midia`, `frames`.
 5. README autocontido na org — sem links para material fora do Git da org (ver [`.cursor/rules/org-only-canon.mdc`](.cursor/rules/org-only-canon.mdc)).
 
-## Layout (alvo)
+## Layout
 
 | Peça | Papel |
 |------|--------|
-| Compose | Serviços + Postgres + Redis (`bff`) + emulador Pub/Sub + storage |
-| Reqnroll | BDD local e smoke GCP |
-| Requestly | Collections dos fluxos ponta a ponta |
-| CI | Gate barato (BDD/compose) em PR/push |
-| `demo-up` / `demo-down` | Orquestra TF/deploy dos stacks presentes; **manual**; sempre derrubar após o smoke |
+| `docker-compose.yml` | `autenticacao` (imagem AR) + Postgres + Redis + Pub/Sub emulator + fake-gcs |
+| `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
+| `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
+| `scripts/init-postgres.sh` | Database `autenticacao` (cresce com cada serviço) |
+| `scripts/init-pubsub-emulator.sh` | Tópicos do catálogo (sem subscriptions) |
+| `.env.example` | Variáveis do compose |
+| Reqnroll / Requestly / `demo-up` | Próximos PRs |
 | `.cursor/rules/` | Regras obrigatórias para agentes |
 
 ## Fora de escopo
@@ -33,3 +35,14 @@ Código de microsserviço, root module Terraform, manifests `k8s/` de serviço e
 - Serviços individuais **não** têm smoke próprio
 - Cresce de forma incremental: cada serviço novo estende Compose/BDD/`demo-up`
 - Diagramas C4/fluxos/eventos/ADRs apontam para [`docs`](https://github.com/fiap-x-vcosta/docs)
+
+## Comandos
+
+```bash
+./scripts/setup-local-jwt.sh
+gcloud auth configure-docker us-central1-docker.pkg.dev
+./scripts/compose.sh pull
+./scripts/compose.sh up -d
+curl -fsS http://localhost:8081/autenticacao/health
+./scripts/compose.sh down -v
+```

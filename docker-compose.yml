@@ -1,0 +1,88 @@
+name: fiap-x-e2e
+
+x-dd-env: &dd-env
+  DD_ENV: e2e-local
+  DD_LOGS_INJECTION: "true"
+  DD_API_KEY: ${DD_API_KEY:-}
+  DD_SITE: ${DD_SITE:-datadoghq.com}
+  DD_AGENT_HOST: ${DD_AGENT_HOST:-127.0.0.1}
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-postgres.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:?POSTGRES_USER is required}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud beta emulators pubsub start
+      --host-port=0.0.0.0:8085
+      --project=${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+    ports:
+      - "8086:8085"
+
+  pubsub-init:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    depends_on:
+      - pubsub
+    environment:
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      CLOUDSDK_CORE_PROJECT: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      CLOUDSDK_AUTH_DISABLE_CREDENTIALS: "true"
+    volumes:
+      - ./scripts/init-pubsub-emulator.sh:/init-pubsub-emulator.sh:ro
+    entrypoint: ["/bin/sh", "/init-pubsub-emulator.sh"]
+    restart: "no"
+
+  fake-gcs:
+    image: fsouza/fake-gcs-server:1.52.2
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://localhost:4443"]
+    ports:
+      - "4443:4443"
+
+  autenticacao:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
+    ports:
+      - "8081:8080"
+    environment:
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=autenticacao;Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
+      Jwt__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
+      Jwt__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
+      Jwt__KeyId: ${JWT_KEY_ID:-autenticacao-2026}
+      Jwt__LifetimeMinutes: "60"
+      Jwt__SigningKeyPem: ${JWT_SIGNING_KEY_PEM:?JWT_SIGNING_KEY_PEM is required}
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      DD_SERVICE: autenticacao-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
