@@ -23,6 +23,48 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs) — [arquitetu
 
 Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down` é obrigatório** (custo).
 
+## Compose local (imagens do Artifact Registry)
+
+| Host | Serviço |
+|------|---------|
+| `:8081` | `autenticacao-service` |
+| `:5432` | Postgres 16 (database `autenticacao`) |
+| `:6379` | Redis 7 (stub do `bff`) |
+| `:8086` | Emulador Pub/Sub |
+| `:4443` | `fake-gcs-server` (sem buckets nomeados ainda) |
+
+Tópicos criados no emulador (catálogo): `upload-video-atualizado`, `processamento-video-atualizado`, `cancelamento-solicitado`. Sem subscriptions até os consumidores existirem.
+
+### Pré-requisitos
+
+1. Imagem `autenticacao-service:${IMAGE_TAG:-latest}` no Artifact Registry.
+2. ADC / login GCP com permissão de **pull** no Artifact Registry.
+3. Docker Compose v2.
+4. Compose do [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) **parado** se estiver usando as portas `5432` / `8081`.
+
+```bash
+./scripts/setup-local-jwt.sh
+gcloud auth login   # se ainda não
+gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
+./scripts/compose.sh pull
+./scripts/compose.sh up -d
+```
+
+`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado).
+
+### Health
+
+```bash
+curl -fsS http://localhost:8081/autenticacao/health
+```
+
+### Parar
+
+```bash
+./scripts/compose.sh down
+# volume do Postgres: ./scripts/compose.sh down -v
+```
+
 ## Serviços no e2e (incremental)
 
 O e2e cresce conforme os repos existem. Estado atual:
@@ -31,18 +73,18 @@ O e2e cresce conforme os repos existem. Estado atual:
 |-----------------|--------------|
 | [`infra-k8s`](https://github.com/fiap-x-vcosta/infra-k8s) | Cluster Autopilot, Gateway, WI, DNS da janela (`demo-up`) |
 | [`infra-events`](https://github.com/fiap-x-vcosta/infra-events) | Tópicos Pub/Sub (`demo-up`) |
-| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | 1º smoke GCP (registro/login/JWKS) |
+| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose local + 1º smoke GCP (health in-cluster) |
 
 Novos serviços (upload, processamento, `bff`, notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
 
-## Layout (alvo)
+## Layout
 
 | Peça | Papel |
 |------|--------|
-| Compose | Ambiente local integrado |
-| Reqnroll | BDD local + smoke |
-| Requestly | Collections ponta a ponta |
+| `docker-compose.yml` | Sistema + dependências locais |
+| `scripts/` | JWT, compose, init Postgres/Pub/Sub |
+| `.env.example` | Variáveis do compose (sem PEM) |
+| Reqnroll | BDD local e smoke (PR seguinte) |
+| Requestly | Collections ponta a ponta (PR seguinte) |
 | `.github/workflows/` | CI; `demo-up` / `demo-down` manuais |
 | `.cursor/rules/` | Regras para agentes |
-
-Compose, BDD e workflows de demo serão adicionados em PRs seguintes.
