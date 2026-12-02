@@ -79,6 +79,27 @@ Cenário atual: health, registro, login, JWKS e e-mail SystemApi (`X-Service-Key
 # volume do Postgres: ./scripts/compose.sh down -v
 ```
 
+## Janela GCP (`demo-up` / `demo-down`)
+
+Workflows **manuais** que disparam, via `gh`, os `tf-apply` / `tf-destroy` / `deploy` dos outros repos e esperam o resultado. Uso sob demanda para controlar custo.
+
+| Workflow | Fases |
+|----------|-------|
+| [`demo-up`](.github/workflows/demo-up.yml) | **infra** (`infra-k8s` ∥ `infra-events`) → **tf-servicos** → **deploy** |
+| [`demo-down`](.github/workflows/demo-down.yml) | **k8s** (`infra-k8s`) → **tf-servicos** → **infra** (`infra-events`) |
+
+Serviços na matrix atual: **`autenticacao-service`** (smoke health **in-cluster**). Sempre rode **`demo-down`** após o smoke.
+
+### Secret
+
+| Nome | Onde | Papel |
+|------|------|--------|
+| `DEMO_ORCHESTRATOR_PAT` | só neste repo | PAT fine-grained com Actions read/write na org (o `GITHUB_TOKEN` do `e2e` não dispara workflow em outro repositório) |
+
+```bash
+# Na UI do repo e2e: Actions → demo-up / demo-down → Run workflow
+```
+
 ## Serviços no e2e (incremental)
 
 O e2e cresce conforme os repos existem. Estado atual:
@@ -96,10 +117,11 @@ Novos serviços (upload, processamento, `bff`, notificação, web, …) entram e
 | Peça | Papel |
 |------|--------|
 | `docker-compose.yml` | Sistema + dependências locais |
-| `scripts/` | JWT, compose, init Postgres/Pub/Sub |
+| `scripts/` | JWT, compose, init Postgres/Pub/Sub, `gh-dispatch-wait` |
 | `tests/Bdd/` | Reqnroll (pt-BR) |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collections e environment Docker |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
-| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP (PR seguinte) |
+| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
+| `.github/workflows/demo-phase-*.yml` | Matrix por repo |
 | `.cursor/rules/` | Regras para agentes |
