@@ -1,0 +1,13 @@
+---
+description: Layout do repositório e2e (compose, BDD, Requestly, demo)
+alwaysApply: true
+---
+
+# Layout (`e2e`)
+
+- Orquestração local: Compose dos serviços + dependências (Postgres, Redis do `bff`, emulador Pub/Sub, storage).
+- BDD: Reqnroll (cenários locais e smoke GCP).
+- Collections Requestly neste repo (fluxos ponta a ponta).
+- `demo-up` / `demo-down`: workflows manuais que orquestram TF/deploy dos stacks e serviços presentes.
+- **Sem** código-fonte de microsserviço neste repositório.
+- **Sem** root module Terraform aqui — TF mora em `infra-*` e nos repos de serviço.

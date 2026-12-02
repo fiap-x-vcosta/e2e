@@ -1,0 +1,42 @@
+# Secrets / local
+.env
+.env.*
+!.env.example
+.local/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.swp
+*~
+
+# Build
+bin/
+obj/
+[Bb]uild/
+[Oo]ut/
+artifacts/
+
+# Test
+TestResults/
+test-results/
+coverage*.json
+coverage*.xml
+*.cobertura.xml
+
+# Compose volumes
+postgres_data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+project.lock.json
+packages/

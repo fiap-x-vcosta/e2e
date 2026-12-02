@@ -1,0 +1,11 @@
+---
+description: Nunca assumir contexto; perguntar antes de decisões ambíguas
+alwaysApply: true
+---
+
+# Contexto e perguntas
+
+- Nunca assumir contratos de BDD, smoke GCP, `demo-up`/`demo-down` ou Compose quando estiverem ambíguos.
+- Antes de endurecer cenários Reqnroll, ordem de stacks no demo, collections Requestly ou o contrato do smoke: explicitar a dúvida e perguntar.
+- Preferir 1–2 perguntas críticas por vez; propor opções concretas quando houver caminhos válidos distintos.
+- Canon de produto: [`fiap-x-vcosta/docs`](https://github.com/fiap-x-vcosta/docs). Decisões deste repo: README.
