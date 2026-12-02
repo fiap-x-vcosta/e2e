@@ -58,6 +58,20 @@ gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
 curl -fsS http://localhost:8081/autenticacao/health
 ```
 
+### BDD Reqnroll
+
+Com o compose no ar:
+
+```bash
+dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
+```
+
+Cenário atual: health, registro, login, JWKS e e-mail SystemApi (`X-Service-Key`).
+
+### Requestly
+
+[`docs/requestly/`](docs/requestly/): collection do compose + environment **Docker** (`:8081`).
+
 ### Parar
 
 ```bash
@@ -73,7 +87,7 @@ O e2e cresce conforme os repos existem. Estado atual:
 |-----------------|--------------|
 | [`infra-k8s`](https://github.com/fiap-x-vcosta/infra-k8s) | Cluster Autopilot, Gateway, WI, DNS da janela (`demo-up`) |
 | [`infra-events`](https://github.com/fiap-x-vcosta/infra-events) | Tópicos Pub/Sub (`demo-up`) |
-| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose local + 1º smoke GCP (health in-cluster) |
+| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose + BDD + 1º smoke GCP (health in-cluster) |
 
 Novos serviços (upload, processamento, `bff`, notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
 
@@ -83,8 +97,9 @@ Novos serviços (upload, processamento, `bff`, notificação, web, …) entram e
 |------|--------|
 | `docker-compose.yml` | Sistema + dependências locais |
 | `scripts/` | JWT, compose, init Postgres/Pub/Sub |
-| `.env.example` | Variáveis do compose (sem PEM) |
-| Reqnroll | BDD local e smoke (PR seguinte) |
-| Requestly | Collections ponta a ponta (PR seguinte) |
-| `.github/workflows/` | CI; `demo-up` / `demo-down` manuais |
+| `tests/Bdd/` | Reqnroll (pt-BR) |
+| `e2e.sln` | Solution do BDD |
+| `docs/requestly/` | Collections e environment Docker |
+| `.github/workflows/ci.yml` | WIF + compose AR + BDD |
+| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP (PR seguinte) |
 | `.cursor/rules/` | Regras para agentes |

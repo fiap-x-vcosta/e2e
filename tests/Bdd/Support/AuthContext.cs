@@ -1,0 +1,16 @@
+namespace E2e.Bdd.Support;
+
+public sealed class AuthContext
+{
+    public string Suffix { get; } = Guid.NewGuid().ToString("N")[..8];
+
+    public string Email { get; set; } = string.Empty;
+
+    public string Senha { get; set; } = string.Empty;
+
+    public string Token { get; set; } = string.Empty;
+
+    public Guid UserId { get; set; }
+
+    public string ResolvedEmail { get; set; } = string.Empty;
+}

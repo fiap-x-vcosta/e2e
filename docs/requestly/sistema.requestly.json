@@ -1,0 +1,277 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "exportedAt": "2026-12-02T00:00:00.000Z",
+    "exportedUsing": "Requestly API Client"
+  },
+  "records": [
+    {
+      "id": "a1000001-0000-4000-8000-000000000001",
+      "name": "fiap-x-e2e",
+      "type": "collection",
+      "parentId": null,
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "Contrato do compose e2e (autenticacao). Environment Docker :8081. Collection do serviço permanece no autenticacao-service."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000010",
+      "name": "01-health",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0",
+      "description": "Health check (sem auth)."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000011",
+      "name": "health",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/autenticacao/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000020",
+      "name": "02-jwks",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1",
+      "description": "Chave pública RS256."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000021",
+      "name": "jwks",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000020",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/autenticacao/.well-known/jwks.json",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000030",
+      "name": "03-registro",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2",
+      "description": "Cria conta e devolve JWT (auto-login). Ajuste o e-mail a cada execução."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000031",
+      "name": "POST registro",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000030",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/autenticacao/registro",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "raw",
+            "raw": "{\n  \"email\": \"user@example.com\",\n  \"senha\": \"senha-teste\"\n}",
+            "rawContentType": "application/json"
+          },
+          "contentType": "raw"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.token) { rq.environment.set(\"token\", j.token); try { var p = j.token.split(\".\")[1]; var pad = p + \"=\".repeat((4 - (p.length % 4)) % 4); var json = JSON.parse(atob(pad.replace(/-/g, \"+\").replace(/_/g, \"/\"))); if (json.sub) { rq.environment.set(\"userId\", json.sub); } } catch (e) {} }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000040",
+      "name": "04-login",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a3",
+      "description": "Login com e-mail e senha."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000041",
+      "name": "POST login",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000040",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/autenticacao/login",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "raw",
+            "raw": "{\n  \"email\": \"user@example.com\",\n  \"senha\": \"senha-teste\"\n}",
+            "rawContentType": "application/json"
+          },
+          "contentType": "raw"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.token) { rq.environment.set(\"token\", j.token); try { var p = j.token.split(\".\")[1]; var pad = p + \"=\".repeat((4 - (p.length % 4)) % 4); var json = JSON.parse(atob(pad.replace(/-/g, \"+\").replace(/_/g, \"/\"))); if (json.sub) { rq.environment.set(\"userId\", json.sub); } } catch (e) {} }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000050",
+      "name": "05-system-email",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a4",
+      "description": "E-mail por userId (X-Service-Key). Rode registro ou login antes para preencher userId."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000051",
+      "name": "GET email por userId",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000050",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{baseUrl}}/system/autenticacao/usuarios/{{userId}}/email",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    }
+  ],
+  "environments": [
+    {
+      "id": "a1000001-0000-4000-8000-0000000000e1",
+      "name": "Docker",
+      "variables": {
+        "baseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8081"
+        },
+        "token": {
+          "type": "secret",
+          "syncValue": ""
+        },
+        "userId": {
+          "type": "string",
+          "syncValue": ""
+        },
+        "serviceAuthKey": {
+          "type": "secret",
+          "syncValue": "local-service-auth-key-change-me"
+        }
+      }
+    }
+  ],
+  "packages": []
+}

@@ -21,8 +21,11 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
 | `scripts/init-postgres.sh` | Database `autenticacao` (cresce com cada serviço) |
 | `scripts/init-pubsub-emulator.sh` | Tópicos do catálogo (sem subscriptions) |
-| `.env.example` | Variáveis do compose |
-| Reqnroll / Requestly / `demo-up` | Próximos PRs |
+| `tests/Bdd/` | Reqnroll contra o compose |
+| `e2e.sln` | Solution do BDD |
+| `docs/requestly/` | Collection + environment Docker |
+| `.github/workflows/ci.yml` | WIF + compose AR + BDD |
+| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP (quando existirem) |
 | `.cursor/rules/` | Regras obrigatórias para agentes |
 
 ## Fora de escopo
@@ -44,5 +47,6 @@ gcloud auth configure-docker us-central1-docker.pkg.dev
 ./scripts/compose.sh pull
 ./scripts/compose.sh up -d
 curl -fsS http://localhost:8081/autenticacao/health
+dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ./scripts/compose.sh down -v
 ```
