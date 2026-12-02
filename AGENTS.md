@@ -21,11 +21,13 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
 | `scripts/init-postgres.sh` | Database `autenticacao` (cresce com cada serviço) |
 | `scripts/init-pubsub-emulator.sh` | Tópicos do catálogo (sem subscriptions) |
+| `scripts/gh-dispatch-wait.sh` | Dispara workflow em outro repo e espera o run |
 | `tests/Bdd/` | Reqnroll contra o compose |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collection + environment Docker |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
-| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP (quando existirem) |
+| `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
+| `.github/workflows/demo-phase-*.yml` | Matrix por repo (`infra-k8s` ∥ `infra-events` + serviços) |
 | `.cursor/rules/` | Regras obrigatórias para agentes |
 
 ## Fora de escopo
@@ -49,4 +51,6 @@ gcloud auth configure-docker us-central1-docker.pkg.dev
 curl -fsS http://localhost:8081/autenticacao/health
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ./scripts/compose.sh down -v
+
+# Janela GCP (custo): Actions → demo-up → validar → demo-down
 ```
