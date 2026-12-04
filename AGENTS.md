@@ -20,7 +20,6 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
 | `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` (cresce com cada serviço) |
-| `scripts/init-pubsub-emulator.sh` | Tópicos do catálogo + subscription inbox do upload |
 | `scripts/gh-dispatch-wait.sh` | Dispara workflow em outro repo e espera o run |
 | `tests/Bdd/` | Reqnroll contra o compose (auth + upload) |
 | `e2e.sln` | Solution do BDD |

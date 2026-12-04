@@ -120,7 +120,7 @@ Novos serviços (processamento, `bff`, notificação, web, …) entram estendend
 | Peça | Papel |
 |------|--------|
 | `docker-compose.yml` | Sistema + dependências locais |
-| `scripts/` | JWT, compose, init Postgres/Pub/Sub, `gh-dispatch-wait` |
+| `scripts/` | JWT, compose, init Postgres, `gh-dispatch-wait` (Pub/Sub init no compose) |
 | `tests/Bdd/` | Reqnroll (pt-BR) + fixture MP4 |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collections e environments compartilhados |

@@ -45,18 +45,44 @@ services:
       - "8086:8085"
 
   pubsub-init:
-    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    image: curlimages/curl:8.12.1
     depends_on:
       - pubsub
     environment:
       PUBSUB_EMULATOR_HOST: pubsub:8085
       PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
-      CLOUDSDK_CORE_PROJECT: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
-      CLOUDSDK_AUTH_DISABLE_CREDENTIALS: "true"
-    volumes:
-      - ./scripts/init-pubsub-emulator.sh:/init-pubsub-emulator.sh:ro
-    entrypoint: ["/bin/sh", "/init-pubsub-emulator.sh"]
     restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        HOST="$${PUBSUB_EMULATOR_HOST}"
+        PROJECT="$${PUBSUB_PROJECT_ID}"
+        BASE="http://$${HOST}/v1/projects/$${PROJECT}"
+        echo "Waiting for Pub/Sub emulator at $${HOST}..."
+        i=0
+        while [ "$$i" -lt 60 ]; do
+          curl -fsS "$${BASE}/topics" >/dev/null 2>&1 && break
+          i=$$((i + 1))
+          sleep 1
+        done
+        curl -fsS "$${BASE}/topics" >/dev/null
+        create_topic() {
+          code="$$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$${BASE}/topics/$$1" || true)"
+          case "$$code" in 200|409) ;; *) echo "failed topic $$1: HTTP $$code" >&2; exit 1 ;; esac
+        }
+        create_subscription() {
+          code="$$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$${BASE}/subscriptions/$$1" \
+            -H "Content-Type: application/json" \
+            -d "{\"topic\":\"projects/$${PROJECT}/topics/$$2\"}" || true)"
+          case "$$code" in 200|409) ;; *) echo "failed sub $$1: HTTP $$code" >&2; exit 1 ;; esac
+        }
+        for topic in upload-video-atualizado processamento-video-atualizado cancelamento-solicitado; do
+          create_topic "$$topic"
+        done
+        create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
+        echo "Pub/Sub emulator topics and subscriptions ready."
+
 
   fake-gcs:
     image: fsouza/fake-gcs-server:1.52.2
