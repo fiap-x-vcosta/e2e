@@ -76,6 +76,7 @@ jobs:
           set -euo pipefail
           endpoints=(
             "http://localhost:8081/autenticacao/health"
+            "http://localhost:8082/upload/health"
           )
           for url in "${endpoints[@]}"; do
             ok=0

@@ -28,19 +28,20 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 | Host | Serviço |
 |------|---------|
 | `:8081` | `autenticacao-service` |
-| `:5432` | Postgres 16 (database `autenticacao`) |
+| `:8082` | `upload-service` (API); worker no mesmo compose |
+| `:5432` | Postgres 16 (`autenticacao`, `upload`) |
 | `:6379` | Redis 7 (stub do `bff`) |
 | `:8086` | Emulador Pub/Sub |
-| `:4443` | `fake-gcs-server` (sem buckets nomeados ainda) |
+| `:4443` | `fake-gcs-server` (buckets `fiap-x-upload-originais` / `fiap-x-upload-thumbs`) |
 
-Tópicos criados no emulador (catálogo): `upload-video-atualizado`, `processamento-video-atualizado`, `cancelamento-solicitado`. Sem subscriptions até os consumidores existirem.
+Tópicos do catálogo + subscription `upload-processamento-video-atualizado` (inbox do upload).
 
 ### Pré-requisitos
 
-1. Imagem `autenticacao-service:${IMAGE_TAG:-latest}` no Artifact Registry.
+1. Imagens `autenticacao-service` e `upload-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry.
 2. ADC / login GCP com permissão de **pull** no Artifact Registry.
 3. Docker Compose v2.
-4. Compose do [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) **parado** se estiver usando as portas `5432` / `8081`.
+4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081` / `8082` / `4443`.
 
 ```bash
 ./scripts/setup-local-jwt.sh
@@ -50,12 +51,13 @@ gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
 ./scripts/compose.sh up -d
 ```
 
-`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado).
+`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`.
 
 ### Health
 
 ```bash
 curl -fsS http://localhost:8081/autenticacao/health
+curl -fsS http://localhost:8082/upload/health
 ```
 
 ### BDD Reqnroll
@@ -66,11 +68,11 @@ Com o compose no ar:
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ```
 
-Cenário atual: health, registro, login, JWKS e e-mail SystemApi (`X-Service-Key`).
+Cenários: auth (health, registro, login, JWKS, SystemApi) e upload (W1 → triagem → thumb → cancelamento), com fixture `tests/Bdd/Fixtures/sample.mp4`.
 
 ### Requestly
 
-[`docs/requestly/`](docs/requestly/): collection do compose + environment **Docker** (`:8081`).
+[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`authBaseUrl`, `uploadBaseUrl`, `token`, …).
 
 ### Parar
 
@@ -88,7 +90,7 @@ Workflows **manuais** que disparam, via `gh`, os `tf-apply` / `tf-destroy` / `de
 | [`demo-up`](.github/workflows/demo-up.yml) | **infra** (`infra-k8s` ∥ `infra-events`) → **tf-servicos** → **deploy** |
 | [`demo-down`](.github/workflows/demo-down.yml) | **k8s** (`infra-k8s`) → **tf-servicos** → **infra** (`infra-events`) |
 
-Serviços na matrix atual: **`autenticacao-service`** (smoke health **in-cluster**). Sempre rode **`demo-down`** após o smoke.
+Serviços na matrix atual: **`autenticacao-service`**, **`upload-service`** (smoke health **in-cluster** em cada deploy). Sempre rode **`demo-down`** após o smoke.
 
 ### Secret
 
@@ -108,9 +110,10 @@ O e2e cresce conforme os repos existem. Estado atual:
 |-----------------|--------------|
 | [`infra-k8s`](https://github.com/fiap-x-vcosta/infra-k8s) | Cluster Autopilot, Gateway, WI, DNS da janela (`demo-up`) |
 | [`infra-events`](https://github.com/fiap-x-vcosta/infra-events) | Tópicos Pub/Sub (`demo-up`) |
-| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose + BDD + 1º smoke GCP (health in-cluster) |
+| [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose + BDD + smoke GCP (health in-cluster) |
+| [`upload-service`](https://github.com/fiap-x-vcosta/upload-service) | Compose API+worker + BDD triagem/thumbs + smoke GCP |
 
-Novos serviços (upload, processamento, `bff`, notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
+Novos serviços (processamento, `bff`, notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
 
 ## Layout
 
@@ -118,9 +121,9 @@ Novos serviços (upload, processamento, `bff`, notificação, web, …) entram e
 |------|--------|
 | `docker-compose.yml` | Sistema + dependências locais |
 | `scripts/` | JWT, compose, init Postgres/Pub/Sub, `gh-dispatch-wait` |
-| `tests/Bdd/` | Reqnroll (pt-BR) |
+| `tests/Bdd/` | Reqnroll (pt-BR) + fixture MP4 |
 | `e2e.sln` | Solution do BDD |
-| `docs/requestly/` | Collections e environment Docker |
+| `docs/requestly/` | Collections e environments compartilhados |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
 | `.github/workflows/demo-phase-*.yml` | Matrix por repo |

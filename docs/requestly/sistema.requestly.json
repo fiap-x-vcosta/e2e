@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Contrato do compose e2e (autenticacao). Environments: environments/fiap-x.requestly.json. Collection do serviço permanece no autenticacao-service."
+      "description": "Contrato do compose e2e (autenticacao + upload health). Environments: environments/fiap-x.requestly.json. Collections completas nos repos dos serviços."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -57,6 +57,31 @@
         }
       },
       "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000012",
+      "name": "health-upload",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
     },
     {
       "id": "a1000001-0000-4000-8000-000000000020",

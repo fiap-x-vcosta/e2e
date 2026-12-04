@@ -29,7 +29,22 @@ create_topic() {
   esac
 }
 
-# Catálogo docs/eventos — só tópicos (subscriptions nascem com cada consumidor).
+create_subscription() {
+  sub="$1"
+  topic="$2"
+  code="$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${BASE}/subscriptions/${sub}" \
+    -H "Content-Type: application/json" \
+    -d "{\"topic\":\"projects/${PROJECT}/topics/${topic}\"}" || true)"
+  case "$code" in
+    200|409) ;;
+    *)
+      echo "failed to create subscription ${sub}: HTTP ${code}" >&2
+      exit 1
+      ;;
+  esac
+}
+
+# Catálogo docs/eventos — tópicos; subscriptions dos consumidores presentes.
 for topic in \
   upload-video-atualizado \
   processamento-video-atualizado \
@@ -38,4 +53,6 @@ do
   create_topic "$topic"
 done
 
-echo "Pub/Sub emulator topics ready."
+create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
+
+echo "Pub/Sub emulator topics and subscriptions ready."

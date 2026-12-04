@@ -4,8 +4,15 @@ internal static class ServiceUrls
 {
     public static string Autenticacao { get; } = Env("E2E_AUTENTICACAO_URL", "http://localhost:8081");
 
+    public static string Upload { get; } = Env("E2E_UPLOAD_URL", "http://localhost:8082");
+
     public static string ServiceAuthKey { get; } =
         Env("SERVICE_AUTH_KEY", "local-service-auth-key-change-me");
+
+    public static string SampleMp4Path { get; } =
+        Env(
+            "E2E_SAMPLE_MP4",
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "sample.mp4"));
 
     private static string Env(string name, string fallback) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;

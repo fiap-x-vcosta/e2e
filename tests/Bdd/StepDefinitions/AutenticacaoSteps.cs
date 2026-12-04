@@ -10,12 +10,8 @@ public sealed class AutenticacaoSteps(JsonHttp http, AuthContext ctx)
     [Given("que o compose e2e está saudável")]
     public async Task DadoComposeSaudavel()
     {
-        var health = await http.GetAsync($"{ServiceUrls.Autenticacao}/autenticacao/health");
-        if (health.ValueKind == JsonValueKind.String
-            && !string.Equals(health.GetString(), "OK", StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException($"Health inesperado: {health}");
-        }
+        await AssertHealthAsync($"{ServiceUrls.Autenticacao}/autenticacao/health");
+        await AssertHealthAsync($"{ServiceUrls.Upload}/upload/health");
     }
 
     [When(@"registro um usuário com senha ""(.*)""")]
@@ -105,6 +101,16 @@ public sealed class AutenticacaoSteps(JsonHttp http, AuthContext ctx)
         {
             throw new InvalidOperationException(
                 $"E-mail divergente: esperado {ctx.Email}, obtido {ctx.ResolvedEmail}.");
+        }
+    }
+
+    private async Task AssertHealthAsync(string url)
+    {
+        var health = await http.GetAsync(url);
+        if (health.ValueKind == JsonValueKind.String
+            && !string.Equals(health.GetString(), "OK", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"Health inesperado em {url}: {health}");
         }
     }
 }

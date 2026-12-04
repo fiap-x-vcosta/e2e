@@ -60,9 +60,29 @@ services:
 
   fake-gcs:
     image: fsouza/fake-gcs-server:1.52.2
-    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://localhost:4443"]
+    command: ["-scheme", "http", "-port", "4443", "-external-url", "http://fake-gcs:4443"]
     ports:
       - "4443:4443"
+
+  gcs-init:
+    image: curlimages/curl:8.12.1
+    depends_on:
+      - fake-gcs
+    restart: "no"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          curl -sf "http://fake-gcs:4443/storage/v1/b" && break
+          sleep 1
+        done
+        curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"fiap-x-upload-originais"}' || true
+        curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"fiap-x-upload-thumbs"}' || true
 
   autenticacao:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
@@ -83,6 +103,76 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/autenticacao/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  upload:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/upload-service:${IMAGE_TAG:-latest}
+    ports:
+      - "8082:8080"
+    environment: &upload-env
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=upload;Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
+      Jwt__DefaultScheme: Usuario
+      Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
+      Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
+      Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
+      Jwt__Schemes__Usuario__JwksUrl: http://autenticacao:8080/autenticacao/.well-known/jwks.json
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Storage__UseInMemory: "false"
+      Storage__EmulatorHost: http://fake-gcs:4443
+      Storage__OriginaisBucket: fiap-x-upload-originais
+      Storage__ThumbsBucket: fiap-x-upload-thumbs
+      Media__UseStub: "false"
+      PubSub__UseInMemory: "false"
+      PubSub__ProjectId: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      STORAGE_EMULATOR_HOST: fake-gcs:4443
+      Hosting__RunWorkers: "false"
+      Hosting__MigrateOnStartup: "true"
+      Hosting__ProcessamentoSubscriptionId: upload-processamento-video-atualizado
+      Processamento__BaseUrl: ""
+      DD_SERVICE: upload-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      autenticacao:
+        condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/upload/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  upload-worker:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/upload-service:${IMAGE_TAG:-latest}
+    environment:
+      <<: *upload-env
+      Hosting__RunWorkers: "true"
+      Hosting__MigrateOnStartup: "false"
+      DD_SERVICE: upload-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      autenticacao:
+        condition: service_healthy
+      upload:
+        condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:
