@@ -24,7 +24,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `scripts/gh-dispatch-wait.sh` | Dispara workflow em outro repo e espera o run |
 | `tests/Bdd/` | Reqnroll contra o compose |
 | `e2e.sln` | Solution do BDD |
-| `docs/requestly/` | Collection + environment Docker |
+| `docs/requestly/` | Collection e2e + environments compartilhados (`fiap-x.requestly.json`) |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
 | `.github/workflows/demo-phase-*.yml` | Matrix por repo (`infra-k8s` ∥ `infra-events` + serviços) |
