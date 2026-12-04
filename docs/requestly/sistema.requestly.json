@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Contrato do compose e2e (autenticacao). Environment Docker :8081. Collection do serviço permanece no autenticacao-service."
+      "description": "Contrato do compose e2e (autenticacao + upload health). Environments: environments/fiap-x.requestly.json. Collections completas nos repos dos serviços."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -42,7 +42,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/autenticacao/health",
+          "url": "{{authBaseUrl}}/autenticacao/health",
           "method": "GET",
           "headers": [],
           "queryParams": [],
@@ -57,6 +57,31 @@
         }
       },
       "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000012",
+      "name": "health-upload",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
     },
     {
       "id": "a1000001-0000-4000-8000-000000000020",
@@ -81,7 +106,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/autenticacao/.well-known/jwks.json",
+          "url": "{{authBaseUrl}}/autenticacao/.well-known/jwks.json",
           "method": "GET",
           "headers": [],
           "queryParams": [],
@@ -120,7 +145,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/autenticacao/registro",
+          "url": "{{authBaseUrl}}/autenticacao/registro",
           "method": "POST",
           "headers": [
             {
@@ -172,7 +197,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/autenticacao/login",
+          "url": "{{authBaseUrl}}/autenticacao/login",
           "method": "POST",
           "headers": [
             {
@@ -224,7 +249,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{baseUrl}}/system/autenticacao/usuarios/{{userId}}/email",
+          "url": "{{authBaseUrl}}/system/autenticacao/usuarios/{{userId}}/email",
           "method": "GET",
           "headers": [
             {
@@ -249,29 +274,6 @@
       "rank": "a0"
     }
   ],
-  "environments": [
-    {
-      "id": "a1000001-0000-4000-8000-0000000000e1",
-      "name": "Docker",
-      "variables": {
-        "baseUrl": {
-          "type": "string",
-          "syncValue": "http://localhost:8081"
-        },
-        "token": {
-          "type": "secret",
-          "syncValue": ""
-        },
-        "userId": {
-          "type": "string",
-          "syncValue": ""
-        },
-        "serviceAuthKey": {
-          "type": "secret",
-          "syncValue": "local-service-auth-key-change-me"
-        }
-      }
-    }
-  ],
+  "environments": [],
   "packages": []
 }

@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "version": "1.1.0",
+    "exportedAt": "2026-12-04T00:00:00.000Z",
+    "exportedUsing": "Requestly API Client"
+  },
+  "records": [],
+  "environments": [
+    {
+      "id": "e2000001-0000-4000-8000-0000000000e1",
+      "name": "Docker",
+      "variables": {
+        "authBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8081"
+        },
+        "uploadBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8082"
+        },
+        "token": {
+          "type": "secret",
+          "syncValue": ""
+        },
+        "userId": {
+          "type": "string",
+          "syncValue": ""
+        },
+        "videoId": {
+          "type": "string",
+          "syncValue": ""
+        },
+        "serviceAuthKey": {
+          "type": "secret",
+          "syncValue": "local-service-auth-key-change-me"
+        }
+      }
+    },
+    {
+      "id": "e2000001-0000-4000-8000-0000000000e2",
+      "name": "Local",
+      "variables": {
+        "authBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8080"
+        },
+        "uploadBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8080"
+        },
+        "token": {
+          "type": "secret",
+          "syncValue": ""
+        },
+        "userId": {
+          "type": "string",
+          "syncValue": ""
+        },
+        "videoId": {
+          "type": "string",
+          "syncValue": ""
+        },
+        "serviceAuthKey": {
+          "type": "secret",
+          "syncValue": "local-service-auth-key-change-me"
+        }
+      }
+    }
+  ],
+  "packages": []
+}

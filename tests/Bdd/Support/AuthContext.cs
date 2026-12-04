@@ -13,4 +13,10 @@ public sealed class AuthContext
     public Guid UserId { get; set; }
 
     public string ResolvedEmail { get; set; } = string.Empty;
+
+    public Guid VideoId { get; set; }
+
+    public string VideoStatus { get; set; } = string.Empty;
+
+    public string[] ThumbUrls { get; set; } = [];
 }
