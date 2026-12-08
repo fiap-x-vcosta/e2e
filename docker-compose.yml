@@ -224,7 +224,7 @@ services:
       Storage__EmulatorHost: http://fake-gcs:4443
       Storage__FramesBucket: fiap-x-processamento-frames
       STORAGE_EMULATOR_HOST: fake-gcs:4443
-      Media__UseStub: "true"
+      Media__UseStub: "false"
       PubSub__UseInMemory: "false"
       PubSub__ProjectId: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
       PUBSUB_EMULATOR_HOST: pubsub:8085

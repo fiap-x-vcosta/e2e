@@ -37,7 +37,7 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 
 Tópicos do catálogo + subscriptions `upload-processamento-video-atualizado`, `processamento-upload-video-atualizado`, `processamento-cancelamento-solicitado`.
 
-No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. O worker de `processamento` usa `Media__UseStub=true` (frames stub; handoff/outbox/inbox reais).
+No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`).
 
 ### Pré-requisitos
 
