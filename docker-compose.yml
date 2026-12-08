@@ -185,7 +185,7 @@ services:
       Hosting__MigrateOnStartup: "true"
       Hosting__ProcessamentoSubscriptionId: upload-processamento-video-atualizado
       Processamento__BaseUrl: http://processamento-api:8080
-      Processamento__CancelPath: /system/processamento/videos/{videoId}/cancelamentos
+      Processamento__CancelPath: /system/processamento/videos/{videoId}/cancelamento
       DD_SERVICE: upload-service
     depends_on:
       postgres:

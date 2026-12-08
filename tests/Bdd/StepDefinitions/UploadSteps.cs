@@ -114,7 +114,7 @@ public sealed class UploadSteps(JsonHttp http, AuthContext ctx)
     {
         http.SetBearer(ctx.Token);
         await http.PostAsync(
-            $"{ServiceUrls.Upload}/upload/videos/{ctx.VideoId:D}/cancelamentos",
+            $"{ServiceUrls.Upload}/upload/videos/{ctx.VideoId:D}/cancelamento",
             expectedStatus: HttpStatusCode.Accepted);
     }
 

@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Contrato do compose e2e (autenticacao + upload + processamento health). Environments: environments/fiap-x.requestly.json. Collections completas nos repos dos serviços."
+      "description": "Fluxo e2e: auth, upload, listagem, cancelamento, progresso e zip. Environments: environments/fiap-x.requestly.json."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -300,7 +300,7 @@
     },
     {
       "id": "a1000001-0000-4000-8000-000000000060",
-      "name": "06-processamento-progresso",
+      "name": "06-upload-videos",
       "type": "collection",
       "parentId": "a1000001-0000-4000-8000-000000000001",
       "deleted": false,
@@ -310,13 +310,138 @@
         }
       },
       "rank": "a5",
-      "description": "Progresso SystemApi (X-Service-Key). Preencha videoId após upload/triagem."
+      "description": "Upload, listagem e cancelamento (JWT). Rode registro/login antes."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000061",
-      "name": "GET progresso",
+      "name": "POST upload",
       "type": "api",
       "parentId": "a1000001-0000-4000-8000-000000000060",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "form",
+            "form": [
+              {
+                "id": 1,
+                "key": "file",
+                "value": "",
+                "isEnabled": true,
+                "type": "file"
+              }
+            ]
+          },
+          "contentType": "form"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000062",
+      "name": "GET listagem",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000060",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos?limit=20",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000063",
+      "name": "POST cancelamento",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000060",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{uploadBaseUrl}}/upload/videos/{{videoId}}/cancelamento",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000070",
+      "name": "07-processamento",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a6",
+      "description": "Progresso e zip SystemApi (X-Service-Key). Preencha videoId após upload/triagem."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000071",
+      "name": "GET progresso",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000070",
       "deleted": false,
       "data": {
         "type": "http",
@@ -344,6 +469,39 @@
         }
       },
       "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000072",
+      "name": "GET zip",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000070",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{processamentoBaseUrl}}/system/processamento/videos/{{videoId}}/zip?userId={{userId}}",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
     }
   ],
   "environments": [],
