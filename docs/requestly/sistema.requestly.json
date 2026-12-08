@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Contrato do compose e2e (autenticacao + upload health). Environments: environments/fiap-x.requestly.json. Collections completas nos repos dos serviços."
+      "description": "Contrato do compose e2e (autenticacao + upload + processamento health). Environments: environments/fiap-x.requestly.json. Collections completas nos repos dos serviços."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -82,6 +82,31 @@
         }
       },
       "rank": "a1"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000013",
+      "name": "health-processamento",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{processamentoBaseUrl}}/processamento/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2"
     },
     {
       "id": "a1000001-0000-4000-8000-000000000020",
@@ -250,6 +275,53 @@
         "type": "http",
         "request": {
           "url": "{{authBaseUrl}}/system/autenticacao/usuarios/{{userId}}/email",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000060",
+      "name": "06-processamento-progresso",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a5",
+      "description": "Progresso SystemApi (X-Service-Key). Preencha videoId após upload/triagem."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000061",
+      "name": "GET progresso",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000060",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{processamentoBaseUrl}}/system/processamento/videos/{{videoId}}/progresso",
           "method": "GET",
           "headers": [
             {

@@ -16,7 +16,11 @@ public sealed class AuthContext
 
     public Guid VideoId { get; set; }
 
+    public Guid VideoIdB { get; set; }
+
     public string VideoStatus { get; set; } = string.Empty;
+
+    public string VideoStatusB { get; set; } = string.Empty;
 
     public string[] ThumbUrls { get; set; } = [];
 }

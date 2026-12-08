@@ -24,8 +24,8 @@ namespace E2e.Bdd.Features
         
         private static string[] featureTags = ((string[])(null));
         
-        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("pt"), "Features", "Upload no compose e2e", "  Como sistema FIAP X\n  Quero aceitar mídia, triar thumbs e cancelar\n  Para valid" +
-                "ar o contrato do upload-service no compose", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
+        private static global::Reqnroll.FeatureInfo featureInfo = new global::Reqnroll.FeatureInfo(new global::System.Globalization.CultureInfo("pt"), "Features", "Upload no compose e2e", "  Como sistema FIAP X\n  Quero aceitar mídia e gerar thumbs de catálogo\n  Para val" +
+                "idar o contrato do upload-service no compose", global::Reqnroll.ProgrammingLanguage.CSharp, featureTags);
         
         private Xunit.Abstractions.ITestOutputHelper _testOutputHelper;
         
@@ -128,14 +128,14 @@ namespace E2e.Bdd.Features
             await this.TestTearDownAsync();
         }
         
-        [Xunit.SkippableFactAttribute(DisplayName="Health, upload, triagem, thumb e cancelamento")]
+        [Xunit.SkippableFactAttribute(DisplayName="Health, upload, triagem e thumbs")]
         [Xunit.TraitAttribute("FeatureTitle", "Upload no compose e2e")]
-        [Xunit.TraitAttribute("Description", "Health, upload, triagem, thumb e cancelamento")]
-        public async global::System.Threading.Tasks.Task HealthUploadTriagemThumbECancelamento()
+        [Xunit.TraitAttribute("Description", "Health, upload, triagem e thumbs")]
+        public async global::System.Threading.Tasks.Task HealthUploadTriagemEThumbs()
         {
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
-            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Health, upload, triagem, thumb e cancelamento", null, tagsOfScenario, argumentsOfScenario, featureTags);
+            global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Health, upload, triagem e thumbs", null, tagsOfScenario, argumentsOfScenario, featureTags);
 #line 7
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
@@ -169,12 +169,6 @@ namespace E2e.Bdd.Features
 #line hidden
 #line 15
     await testRunner.AndAsync("consigo baixar a thumb 0 como JPEG", ((string)(null)), ((global::Reqnroll.Table)(null)), "E ");
-#line hidden
-#line 16
-    await testRunner.WhenAsync("solicito cancelamento do vídeo", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
-#line hidden
-#line 17
-    await testRunner.ThenAsync("o cancelamento é aceito", ((string)(null)), ((global::Reqnroll.Table)(null)), "Então ");
 #line hidden
             }
             await this.ScenarioCleanupAsync();

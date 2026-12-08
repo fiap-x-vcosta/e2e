@@ -12,6 +12,7 @@ public sealed class AutenticacaoSteps(JsonHttp http, AuthContext ctx)
     {
         await AssertHealthAsync($"{ServiceUrls.Autenticacao}/autenticacao/health");
         await AssertHealthAsync($"{ServiceUrls.Upload}/upload/health");
+        await AssertHealthAsync($"{ServiceUrls.Processamento}/processamento/health");
     }
 
     [When(@"registro um usuário com senha ""(.*)""")]

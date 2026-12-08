@@ -6,6 +6,8 @@ internal static class ServiceUrls
 
     public static string Upload { get; } = Env("E2E_UPLOAD_URL", "http://localhost:8082");
 
+    public static string Processamento { get; } = Env("E2E_PROCESSAMENTO_URL", "http://localhost:8083");
+
     public static string ServiceAuthKey { get; } =
         Env("SERVICE_AUTH_KEY", "local-service-auth-key-change-me");
 
