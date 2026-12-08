@@ -34,8 +34,9 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 | `:6379` | Redis 7 (stub do `bff`) |
 | `:8086` | Emulador Pub/Sub |
 | `:4443` | `fake-gcs-server` (buckets `fiap-x-upload-originais` / `fiap-x-upload-thumbs` / `fiap-x-processamento-frames`) |
+| `:9090` | [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) (Storage + Pub/Sub) |
 
-Tópicos do catálogo + subscriptions `upload-processamento-video-atualizado`, `processamento-upload-video-atualizado`, `processamento-cancelamento-solicitado`.
+Tópicos do catálogo + subscriptions de serviço (`upload-processamento-video-atualizado`, `processamento-upload-video-atualizado`, `processamento-cancelamento-solicitado`) e `debug-*` para inspecionar na UI.
 
 No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`).
 
@@ -63,6 +64,8 @@ curl -fsS http://localhost:8081/autenticacao/health
 curl -fsS http://localhost:8082/upload/health
 curl -fsS http://localhost:8083/processamento/health
 ```
+
+UI dos emuladores: http://localhost:9090 (buckets + tópicos; use as subscriptions `debug-*` para puxar mensagens).
 
 ### BDD Reqnroll
 

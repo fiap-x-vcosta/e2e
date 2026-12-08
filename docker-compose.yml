@@ -83,6 +83,9 @@ services:
         create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "processamento-upload-video-atualizado" "upload-video-atualizado"
         create_subscription "processamento-cancelamento-solicitado" "cancelamento-solicitado"
+        create_subscription "debug-upload-video-atualizado" "upload-video-atualizado"
+        create_subscription "debug-processamento-video-atualizado" "processamento-video-atualizado"
+        create_subscription "debug-cancelamento-solicitado" "cancelamento-solicitado"
         echo "Pub/Sub emulator topics and subscriptions ready."
 
 
@@ -114,6 +117,19 @@ services:
         curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
           -H "Content-Type: application/json" \
           -d '{"name":"fiap-x-processamento-frames"}' || true
+
+  gcp-emulator-ui:
+    image: ghcr.io/drehelis/gcp-emulator-ui:main
+    ports:
+      - "9090:80"
+    environment:
+      PUBSUB_EMULATOR_URL: pubsub:8085
+      STORAGE_EMULATOR_URL: fake-gcs:4443
+    depends_on:
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
 
   autenticacao:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
