@@ -22,8 +22,7 @@ Funcionalidade: Processamento no compose e2e
     Quando envio um vídeo de amostra para upload
     Então o upload é aceito com um videoId
     Quando a triagem conclui o vídeo
-    Quando o handoff do processamento está disponível
-    Quando solicito cancelamento do vídeo
+    Quando solicito cancelamento no instante do handoff
     Então o cancelamento é aceito
     Quando o cancelamento é confirmado
     Então a listagem mostra status "Cancelado"

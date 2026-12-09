@@ -214,18 +214,15 @@ namespace E2e.Bdd.Features
     await testRunner.WhenAsync("a triagem conclui o vídeo", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
 #line 25
-    await testRunner.WhenAsync("o handoff do processamento está disponível", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
+    await testRunner.WhenAsync("solicito cancelamento no instante do handoff", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
 #line 26
-    await testRunner.WhenAsync("solicito cancelamento do vídeo", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
-#line hidden
-#line 27
     await testRunner.ThenAsync("o cancelamento é aceito", ((string)(null)), ((global::Reqnroll.Table)(null)), "Então ");
 #line hidden
-#line 28
+#line 27
     await testRunner.WhenAsync("o cancelamento é confirmado", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
-#line 29
+#line 28
     await testRunner.ThenAsync("a listagem mostra status \"Cancelado\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Então ");
 #line hidden
             }
@@ -240,7 +237,7 @@ namespace E2e.Bdd.Features
             string[] tagsOfScenario = ((string[])(null));
             global::System.Collections.Specialized.OrderedDictionary argumentsOfScenario = new global::System.Collections.Specialized.OrderedDictionary();
             global::Reqnroll.ScenarioInfo scenarioInfo = new global::Reqnroll.ScenarioInfo("Dois vídeos em paralelo chegam a sucesso", null, tagsOfScenario, argumentsOfScenario, featureTags);
-#line 31
+#line 30
   this.ScenarioInitialize(scenarioInfo);
 #line hidden
             if ((global::Reqnroll.TagHelper.ContainsIgnoreTag(scenarioInfo.CombinedTags) || global::Reqnroll.TagHelper.ContainsIgnoreTag(featureTags)))
@@ -250,22 +247,22 @@ namespace E2e.Bdd.Features
             else
             {
                 await this.ScenarioStartAsync();
-#line 32
+#line 31
     await testRunner.GivenAsync("que o compose e2e está saudável", ((string)(null)), ((global::Reqnroll.Table)(null)), "Dado ");
 #line hidden
-#line 33
+#line 32
     await testRunner.WhenAsync("registro um usuário com senha \"senha-teste\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
-#line 34
+#line 33
     await testRunner.ThenAsync("recebo um JWT com subject do usuário", ((string)(null)), ((global::Reqnroll.Table)(null)), "Então ");
 #line hidden
-#line 35
+#line 34
     await testRunner.WhenAsync("envio dois vídeos de amostra para upload", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
-#line 36
+#line 35
     await testRunner.WhenAsync("o processamento conclui os dois vídeos", ((string)(null)), ((global::Reqnroll.Table)(null)), "Quando ");
 #line hidden
-#line 37
+#line 36
     await testRunner.ThenAsync("ambos os vídeos estão com status \"Sucesso\"", ((string)(null)), ((global::Reqnroll.Table)(null)), "Então ");
 #line hidden
             }

@@ -17,28 +17,17 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
     [When("o handoff do processamento está disponível")]
     public async Task QuandoHandoffDisponivel()
     {
-        var deadline = DateTime.UtcNow.AddSeconds(60);
-        Exception? last = null;
-        while (DateTime.UtcNow < deadline)
-        {
-            try
-            {
-                await http.GetAsync(
-                    $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso",
-                    [
-                        new KeyValuePair<string, string>("X-Service-Key", ServiceUrls.ServiceAuthKey)
-                    ]);
-                return;
-            }
-            catch (Exception ex)
-            {
-                last = ex;
-                await Task.Delay(TimeSpan.FromMilliseconds(500));
-            }
-        }
+        await WaitHandoffCancellavelAsync(TimeSpan.FromSeconds(60));
+    }
 
-        throw new TimeoutException(
-            $"Handoff não disponível para {ctx.VideoId} em 60s.", last);
+    [When("solicito cancelamento no instante do handoff")]
+    public async Task QuandoCanceloNoHandoff()
+    {
+        await WaitHandoffCancellavelAsync(TimeSpan.FromSeconds(60));
+        http.SetBearer(ctx.Token);
+        await http.PostAsync(
+            $"{ServiceUrls.Upload}/upload/videos/{ctx.VideoId:D}/cancelamento",
+            expectedStatus: HttpStatusCode.Accepted);
     }
 
     [When("o cancelamento é confirmado")]
@@ -149,6 +138,56 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
             HttpStatusCode.Accepted);
 
         return body.GetProperty("videoId").GetGuid();
+    }
+
+    private async Task WaitHandoffCancellavelAsync(TimeSpan timeout)
+    {
+        var deadline = DateTime.UtcNow.Add(timeout);
+        Exception? last = null;
+        string? lastStatus = null;
+        while (DateTime.UtcNow < deadline)
+        {
+            try
+            {
+                var body = await http.GetAsync(
+                    $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso",
+                    [
+                        new KeyValuePair<string, string>("X-Service-Key", ServiceUrls.ServiceAuthKey)
+                    ]);
+
+                lastStatus = body.TryGetProperty("status", out var st)
+                    ? (st.ValueKind == JsonValueKind.String ? st.GetString() : st.ToString())
+                    : null;
+
+                if (string.Equals(lastStatus, "Enfileirado", StringComparison.Ordinal)
+                    || string.Equals(lastStatus, "Processando", StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                if (string.Equals(lastStatus, "Sucesso", StringComparison.Ordinal)
+                    || string.Equals(lastStatus, "Falha", StringComparison.Ordinal)
+                    || string.Equals(lastStatus, "Cancelado", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"Handoff já terminal ({lastStatus}); janela de cancelamento perdida.");
+                }
+            }
+            catch (InvalidOperationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
+        }
+
+        throw new TimeoutException(
+            $"Handoff cancelável não disponível para {ctx.VideoId} em {timeout.TotalSeconds}s (último status: {lastStatus ?? "(ausente)"}).",
+            last);
     }
 
     private async Task WaitVideoStatusAsync(Guid videoId, string expected, TimeSpan timeout)

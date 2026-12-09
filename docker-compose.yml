@@ -246,6 +246,8 @@ services:
       PUBSUB_EMULATOR_HOST: pubsub:8085
       Hosting__RunWorkers: "false"
       Hosting__MigrateOnStartup: "true"
+      Hosting__ConsumeUploadVideo: "true"
+      Hosting__ConsumeCancelamento: "true"
       Hosting__UploadVideoSubscriptionId: processamento-upload-video-atualizado
       Hosting__CancelamentoSubscriptionId: processamento-cancelamento-solicitado
       Checkpoint__EveryNFrames: "10"
@@ -272,6 +274,7 @@ services:
       <<: *processamento-env
       Hosting__RunWorkers: "true"
       Hosting__MigrateOnStartup: "false"
+      Hosting__ConsumeUploadVideo: "false"
       DD_SERVICE: processamento-worker
     depends_on:
       postgres:
