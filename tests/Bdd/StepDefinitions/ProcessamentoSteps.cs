@@ -24,7 +24,7 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
             try
             {
                 await http.GetAsync(
-                    $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso",
+                    $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso?userId={ctx.UserId:D}",
                     [
                         new KeyValuePair<string, string>("X-Service-Key", ServiceUrls.ServiceAuthKey)
                     ]);
@@ -61,7 +61,7 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
     public async Task EntaoProgresso100()
     {
         var body = await http.GetAsync(
-            $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso",
+            $"{ServiceUrls.Processamento}/system/processamento/videos/{ctx.VideoId:D}/progresso?userId={ctx.UserId:D}",
             [
                 new KeyValuePair<string, string>("X-Service-Key", ServiceUrls.ServiceAuthKey)
             ]);
