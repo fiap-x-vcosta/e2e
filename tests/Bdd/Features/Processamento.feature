@@ -19,10 +19,11 @@ Funcionalidade: Processamento no compose e2e
     Dado que o compose e2e está saudável
     Quando registro um usuário com senha "senha-teste"
     Então recebo um JWT com subject do usuário
-    Quando envio um vídeo de amostra para upload
+    Quando envio um vídeo longo de amostra para cancelamento
     Então o upload é aceito com um videoId
     Quando a triagem conclui o vídeo
-    Quando solicito cancelamento no instante do handoff
+    Quando o handoff do processamento está disponível
+    Quando solicito cancelamento do vídeo
     Então o cancelamento é aceito
     Quando o cancelamento é confirmado
     Então a listagem mostra status "Cancelado"

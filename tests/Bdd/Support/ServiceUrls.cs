@@ -16,6 +16,11 @@ internal static class ServiceUrls
             "E2E_SAMPLE_MP4",
             Path.Combine(AppContext.BaseDirectory, "Fixtures", "sample.mp4"));
 
+    public static string SampleCancelMp4Path { get; } =
+        Env(
+            "E2E_SAMPLE_CANCEL_MP4",
+            Path.Combine(AppContext.BaseDirectory, "Fixtures", "sample-cancel.mp4"));
+
     private static string Env(string name, string fallback) =>
         Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;
 }
