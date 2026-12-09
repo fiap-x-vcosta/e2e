@@ -4,7 +4,7 @@ Collections do compose local e **environments compartilhados** da org. Detalhe p
 
 | Arquivo | Uso |
 |---------|-----|
-| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao`) |
+| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento`) |
 | [`environments/fiap-x.requestly.json`](environments/fiap-x.requestly.json) | Environments **Docker** / **Local** (único arquivo; vars por serviço) |
 
 ## Environments
@@ -13,8 +13,8 @@ Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos servi�
 
 | Nome | Vars principais | Quando |
 |------|-----------------|--------|
-| **Docker** | `authBaseUrl=http://localhost:8081`, `uploadBaseUrl=http://localhost:8082` | Compose de cada serviço / e2e |
-| **Local** | `authBaseUrl` / `uploadBaseUrl` em `:8080` | `dotnet run` (um serviço por vez na porta padrão) |
+| **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083` | Compose de cada serviço / e2e |
+| **Local** | bases em `:8080` | `dotnet run` (um serviço por vez na porta padrão) |
 
 Variáveis compartilhadas: `token`, `userId`, `videoId`, `serviceAuthKey`.
 
@@ -28,4 +28,4 @@ Login/registro no `autenticacao-service` grava `token` (e `userId`) no environme
 2. Importe `environments/fiap-x.requestly.json`
 3. Importe as collections desejadas (`sistema.requestly.json` e/ou as dos serviços)
 4. Selecione **Docker** (ou **Local**)
-5. Rode health → registro/login no auth → upload/list/thumbs no upload
+5. Rode health → registro/login no auth → upload/list/thumbs → progresso SystemApi no processamento

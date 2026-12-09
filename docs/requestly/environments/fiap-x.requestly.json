@@ -18,6 +18,10 @@
           "type": "string",
           "syncValue": "http://localhost:8082"
         },
+        "processamentoBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8083"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -45,6 +49,10 @@
           "syncValue": "http://localhost:8080"
         },
         "uploadBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8080"
+        },
+        "processamentoBaseUrl": {
           "type": "string",
           "syncValue": "http://localhost:8080"
         },

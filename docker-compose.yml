@@ -81,6 +81,11 @@ services:
           create_topic "$$topic"
         done
         create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
+        create_subscription "processamento-upload-video-atualizado" "upload-video-atualizado"
+        create_subscription "processamento-cancelamento-solicitado" "cancelamento-solicitado"
+        create_subscription "debug-upload-video-atualizado" "upload-video-atualizado"
+        create_subscription "debug-processamento-video-atualizado" "processamento-video-atualizado"
+        create_subscription "debug-cancelamento-solicitado" "cancelamento-solicitado"
         echo "Pub/Sub emulator topics and subscriptions ready."
 
 
@@ -109,6 +114,22 @@ services:
         curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
           -H "Content-Type: application/json" \
           -d '{"name":"fiap-x-upload-thumbs"}' || true
+        curl -sf -X POST "http://fake-gcs:4443/storage/v1/b?project=local" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"fiap-x-processamento-frames"}' || true
+
+  gcp-emulator-ui:
+    image: ghcr.io/drehelis/gcp-emulator-ui:main
+    ports:
+      - "9090:80"
+    environment:
+      PUBSUB_EMULATOR_URL: pubsub:8085
+      STORAGE_EMULATOR_URL: fake-gcs:4443
+    depends_on:
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
 
   autenticacao:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
@@ -163,12 +184,15 @@ services:
       Hosting__RunWorkers: "false"
       Hosting__MigrateOnStartup: "true"
       Hosting__ProcessamentoSubscriptionId: upload-processamento-video-atualizado
-      Processamento__BaseUrl: ""
+      Processamento__BaseUrl: http://processamento-api:8080
+      Processamento__CancelPath: /system/processamento/videos/{videoId}/cancelamento
       DD_SERVICE: upload-service
     depends_on:
       postgres:
         condition: service_healthy
       autenticacao:
+        condition: service_healthy
+      processamento-api:
         condition: service_healthy
       gcs-init:
         condition: service_completed_successfully
@@ -194,6 +218,65 @@ services:
       autenticacao:
         condition: service_healthy
       upload:
+        condition: service_healthy
+      processamento-api:
+        condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
+
+  processamento-api:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    ports:
+      - "8083:8080"
+    environment: &processamento-env
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=processamento;Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Storage__UseInMemory: "false"
+      Storage__EmulatorHost: http://fake-gcs:4443
+      Storage__FramesBucket: fiap-x-processamento-frames
+      STORAGE_EMULATOR_HOST: fake-gcs:4443
+      Media__UseStub: "false"
+      PubSub__UseInMemory: "false"
+      PubSub__ProjectId: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      Hosting__RunWorkers: "false"
+      Hosting__MigrateOnStartup: "true"
+      Hosting__UploadVideoSubscriptionId: processamento-upload-video-atualizado
+      Hosting__CancelamentoSubscriptionId: processamento-cancelamento-solicitado
+      Checkpoint__EveryNFrames: "10"
+      Worker__MaxAttempts: "5"
+      Worker__LeaseSeconds: "120"
+      DD_SERVICE: processamento-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gcs-init:
+        condition: service_completed_successfully
+      pubsub-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/processamento/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  processamento-worker:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    environment:
+      <<: *processamento-env
+      Hosting__RunWorkers: "true"
+      Hosting__MigrateOnStartup: "false"
+      DD_SERVICE: processamento-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      processamento-api:
         condition: service_healthy
       gcs-init:
         condition: service_completed_successfully

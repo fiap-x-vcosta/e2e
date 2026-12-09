@@ -10,25 +10,31 @@ namespace E2e.Bdd.StepDefinitions;
 public sealed class UploadSteps(JsonHttp http, AuthContext ctx)
 {
     [When("envio um vídeo de amostra para upload")]
-    public async Task QuandoEnvioVideo()
+    public async Task QuandoEnvioVideo() =>
+        await EnviarVideoAsync(ServiceUrls.SampleMp4Path, "sample.mp4");
+
+    [When("envio um vídeo longo de amostra para cancelamento")]
+    public async Task QuandoEnvioVideoCancelamento() =>
+        await EnviarVideoAsync(ServiceUrls.SampleCancelMp4Path, "sample-cancel.mp4");
+
+    private async Task EnviarVideoAsync(string path, string fileName)
     {
         if (string.IsNullOrWhiteSpace(ctx.Token))
         {
             throw new InvalidOperationException("Token ausente antes do upload.");
         }
 
-        if (!File.Exists(ServiceUrls.SampleMp4Path))
+        if (!File.Exists(path))
         {
-            throw new FileNotFoundException(
-                $"Fixture MP4 não encontrada: {ServiceUrls.SampleMp4Path}");
+            throw new FileNotFoundException($"Fixture MP4 não encontrada: {path}");
         }
 
         http.SetBearer(ctx.Token);
-        await using var stream = File.OpenRead(ServiceUrls.SampleMp4Path);
+        await using var stream = File.OpenRead(path);
         using var content = new MultipartFormDataContent();
         var fileContent = new StreamContent(stream);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "file", "sample.mp4");
+        content.Add(fileContent, "file", fileName);
 
         var (_, body) = await http.PostMultipartAsync(
             $"{ServiceUrls.Upload}/upload/videos",
@@ -114,7 +120,7 @@ public sealed class UploadSteps(JsonHttp http, AuthContext ctx)
     {
         http.SetBearer(ctx.Token);
         await http.PostAsync(
-            $"{ServiceUrls.Upload}/upload/videos/{ctx.VideoId:D}/cancelamentos",
+            $"{ServiceUrls.Upload}/upload/videos/{ctx.VideoId:D}/cancelamento",
             expectedStatus: HttpStatusCode.Accepted);
     }
 
