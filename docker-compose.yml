@@ -283,5 +283,42 @@ services:
       pubsub-init:
         condition: service_completed_successfully
 
+  bff:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/bff-service:${IMAGE_TAG:-latest}
+    ports:
+      - "8084:8080"
+    environment:
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      Jwt__DefaultScheme: Usuario
+      Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
+      Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
+      Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
+      Jwt__Schemes__Usuario__JwksUrl: http://autenticacao:8080/autenticacao/.well-known/jwks.json
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Downstream__Autenticacao__BaseUrl: http://autenticacao:8080
+      Downstream__Upload__BaseUrl: http://upload:8080
+      Downstream__Processamento__BaseUrl: http://processamento-api:8080
+      ProgressCache__TtlSeconds: "3"
+      Redis__ConnectionString: redis:6379
+      Redis__UseInMemory: "false"
+      DD_SERVICE: bff-service
+    depends_on:
+      redis:
+        condition: service_healthy
+      autenticacao:
+        condition: service_healthy
+      upload:
+        condition: service_healthy
+      processamento-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/bff/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
 volumes:
   postgres_data:

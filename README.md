@@ -30,8 +30,9 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 | `:8081` | `autenticacao-service` |
 | `:8082` | `upload-service` (API); worker no mesmo compose |
 | `:8083` | `processamento-service` (API); worker no mesmo compose |
+| `:8084` | `bff-service` (PathBase `/bff`) |
 | `:5432` | Postgres 16 (`autenticacao`, `upload`, `processamento`) |
-| `:6379` | Redis 7 (stub do `bff`) |
+| `:6379` | Redis 7 (cache-aside do `bff`) |
 | `:8086` | Emulador Pub/Sub |
 | `:4443` | `fake-gcs-server` (buckets `fiap-x-upload-originais` / `fiap-x-upload-thumbs` / `fiap-x-processamento-frames`) |
 | `:9090` | [gcp-emulator-ui](https://github.com/drehelis/gcp-emulator-ui) (Storage + Pub/Sub) |
@@ -42,10 +43,10 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ### Pré-requisitos
 
-1. Imagens `autenticacao-service`, `upload-service` e `processamento-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry.
+1. Imagens `autenticacao-service`, `upload-service`, `processamento-service` e `bff-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry.
 2. ADC / login GCP com permissão de **pull** no Artifact Registry.
 3. Docker Compose v2.
-4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081` / `8082` / `8083` / `4443`.
+4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081` / `8082` / `8083` / `8084` / `4443`.
 
 ```bash
 ./scripts/setup-local-jwt.sh
@@ -63,6 +64,7 @@ gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
 curl -fsS http://localhost:8081/autenticacao/health
 curl -fsS http://localhost:8082/upload/health
 curl -fsS http://localhost:8083/processamento/health
+curl -fsS http://localhost:8084/bff/health
 ```
 
 UI dos emuladores: http://localhost:9090 (buckets + tópicos; use as subscriptions `debug-*` para puxar mensagens).
@@ -75,11 +77,11 @@ Com o compose no ar:
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ```
 
-Cenários: auth, upload (triagem/thumbs) e processamento (sucesso, cancelamento, dois vídeos em paralelo), com fixture `tests/Bdd/Fixtures/sample.mp4`.
+Cenários: auth, upload (triagem/thumbs), processamento (sucesso, cancelamento, paralelo) e **BFF** (auth/upload/progresso/download/cancel via `/bff`), com fixture `tests/Bdd/Fixtures/sample.mp4`.
 
 ### Requestly
 
-[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `token`, …).
+[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `bffBaseUrl`, `token`, …).
 
 ### Parar
 
@@ -97,7 +99,7 @@ Workflows **manuais** que disparam, via `gh`, os `tf-apply` / `tf-destroy` / `de
 | [`demo-up`](.github/workflows/demo-up.yml) | **infra** (`infra-k8s` ∥ `infra-events`) → **tf-servicos** → **deploy** |
 | [`demo-down`](.github/workflows/demo-down.yml) | **k8s** (`infra-k8s`) → **tf-servicos** → **infra** (`infra-events`) |
 
-Serviços na matrix atual: **`autenticacao-service`**, **`upload-service`**, **`processamento-service`** (smoke health **in-cluster** em cada deploy). Sempre rode **`demo-down`** após o smoke.
+Serviços na matrix atual: **`autenticacao-service`**, **`upload-service`**, **`processamento-service`**, **`bff-service`** (deploy do `bff` **depois** dos demais; smoke health in-cluster / HTTPS `/bff/health`). Sempre rode **`demo-down`** após o smoke.
 
 ### Secret
 
@@ -120,8 +122,9 @@ O e2e cresce conforme os repos existem. Estado atual:
 | [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose + BDD + smoke GCP (health in-cluster) |
 | [`upload-service`](https://github.com/fiap-x-vcosta/upload-service) | Compose API+worker + BDD triagem/thumbs + smoke GCP |
 | [`processamento-service`](https://github.com/fiap-x-vcosta/processamento-service) | Compose API+worker + BDD handoff/sucesso/cancelamento/paralelo + smoke GCP |
+| [`bff-service`](https://github.com/fiap-x-vcosta/bff-service) | Compose PathBase `/bff` + Redis + BDD borda pública + smoke GCP (deploy após deps) |
 
-Novos serviços (`bff`, notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
+Novos serviços (notificação, web, …) entram estendendo Compose, BDD e `demo-up`.
 
 ## Layout
 
