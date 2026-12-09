@@ -5,27 +5,30 @@ Collections do compose local e **environments compartilhados** da org. Detalhe p
 | Arquivo | Uso |
 |---------|-----|
 | [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento` + `bff`) |
-| [`environments/fiap-x.requestly.json`](environments/fiap-x.requestly.json) | Environments **Docker** / **Local** (único arquivo; vars por serviço) |
+| [`environments/fiap-x.requestly.json`](environments/fiap-x.requestly.json) | Environments **Docker** / **Local** / **GCP** (único arquivo; vars por serviço) |
 
 ## Environments
 
-Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos serviços **não** trazem `environments` (evita duplicar Docker/Local a cada reimport).
+Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos serviços **não** trazem `environments` (evita duplicar Docker/Local/GCP a cada reimport).
 
 | Nome | Vars principais | Quando |
 |------|-----------------|--------|
 | **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083`, `bffBaseUrl=:8084/bff` | Compose de cada serviço / e2e |
 | **Local** | bases em `:8080`; `bffBaseUrl=:8084/bff` | `dotnet run` (um serviço por vez na porta padrão) |
+| **GCP** | `bffBaseUrl=https://api.vcosta-fiap.online/bff` | Janela `demo-up` — só path público `/bff` |
 
 Variáveis compartilhadas: `token`, `userId`, `videoId`, `serviceAuthKey`, `bffBaseUrl`.
 
+No **GCP**, use a collection do [`bff-service`](https://github.com/fiap-x-vcosta/bff-service/tree/main/docs/requestly) (`bffBaseUrl`). `authBaseUrl` / `uploadBaseUrl` / `processamentoBaseUrl` não têm rota pública (Gateway só `/bff`); `sistema.requestly.json` e SystemApi (`serviceAuthKey`) ficam para Docker/Local.
+
 Login/registro no `autenticacao-service` (ou via `bff`) grava `token` no environment ativo — `upload` / `bff` reutilizam o mesmo `token`.
 
-`serviceAuthKey` deve coincidir com `SERVICE_AUTH_KEY` do `.env` (`local-service-auth-key-change-me` por padrão).
+`serviceAuthKey` no Docker/Local deve coincidir com `SERVICE_AUTH_KEY` do `.env` (`local-service-auth-key-change-me` por padrão). No GCP fica vazio (SystemApi não é público).
 
 ## Importar
 
 1. [Requestly API Client](https://requestly.com/) → **Import → Requestly**
 2. Importe `environments/fiap-x.requestly.json`
-3. Importe as collections desejadas (`sistema.requestly.json` e/ou as dos serviços)
-4. Selecione **Docker** (ou **Local**)
-5. Rode health → registro/login no auth → upload/list/thumbs → progresso SystemApi no processamento
+3. Importe as collections desejadas (`sistema.requestly.json`, `bff.requestly.json` e/ou as dos serviços)
+4. Selecione **Docker**, **Local** ou **GCP**
+5. Docker/Local: health → registro/login → upload/list → progresso. GCP: collection do `bff` (health → auth → vídeos)
