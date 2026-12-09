@@ -22,6 +22,10 @@
           "type": "string",
           "syncValue": "http://localhost:8083"
         },
+        "bffBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8084/bff"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -55,6 +59,10 @@
         "processamentoBaseUrl": {
           "type": "string",
           "syncValue": "http://localhost:8080"
+        },
+        "bffBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8084/bff"
         },
         "token": {
           "type": "secret",
