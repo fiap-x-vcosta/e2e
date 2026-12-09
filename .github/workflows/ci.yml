@@ -78,6 +78,7 @@ jobs:
             "http://localhost:8081/autenticacao/health"
             "http://localhost:8082/upload/health"
             "http://localhost:8083/processamento/health"
+            "http://localhost:8084/bff/health"
           )
           for url in "${endpoints[@]}"; do
             ok=0

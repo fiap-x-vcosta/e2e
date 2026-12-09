@@ -4,7 +4,7 @@ Collections do compose local e **environments compartilhados** da org. Detalhe p
 
 | Arquivo | Uso |
 |---------|-----|
-| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento`) |
+| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento` + `bff`) |
 | [`environments/fiap-x.requestly.json`](environments/fiap-x.requestly.json) | Environments **Docker** / **Local** (único arquivo; vars por serviço) |
 
 ## Environments
