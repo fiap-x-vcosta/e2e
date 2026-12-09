@@ -56,11 +56,17 @@ if [[ "$visible" -ne 1 ]]; then
 fi
 
 # Sem teto curto: stacks TF/deploy da demo podem passar de 1h.
+# status + conclusion no mesmo GET (evita race: completed com conclusion ainda null).
 while true; do
-  status="$(gh api "repos/${full}/actions/runs/${run_id}" --jq '.status')"
-  conclusion="$(gh api "repos/${full}/actions/runs/${run_id}" --jq '.conclusion // empty')"
+  read -r status conclusion < <(
+    gh api "repos/${full}/actions/runs/${run_id}" --jq '[.status, (.conclusion // "")] | @tsv'
+  )
   echo "run ${run_id}: status=${status} conclusion=${conclusion:-pending}"
   if [[ "$status" == "completed" ]]; then
+    if [[ -z "$conclusion" ]]; then
+      sleep "$poll_seconds"
+      continue
+    fi
     if [[ "$conclusion" == "success" ]]; then
       exit 0
     fi
