@@ -23,6 +23,7 @@ jobs:
           - upload-service
           - processamento-service
           - bff-service
+          - notificacao-service
 
     steps:
       - name: Checkout

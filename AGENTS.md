@@ -16,12 +16,12 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 | Peça | Papel |
 |------|--------|
-| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` (imagens AR) + Postgres + Redis + Pub/Sub + fake-gcs |
+| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` + `notificacao` API/worker (imagens AR) + Postgres + Redis + Pub/Sub + fake-gcs |
 | `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
-| `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` (cresce com cada serviço) |
+| `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` + `notificacao` (cresce com cada serviço) |
 | `scripts/gh-dispatch-wait.sh` | Dispara workflow em outro repo e espera o run |
-| `tests/Bdd/` | Reqnroll contra o compose (auth + upload + processamento + bff) |
+| `tests/Bdd/` | Reqnroll contra o compose (auth + upload + processamento + bff + notificacao) |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collection e2e + environments compartilhados (`fiap-x.requestly.json`) |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
@@ -51,6 +51,7 @@ curl -fsS http://localhost:8081/autenticacao/health
 curl -fsS http://localhost:8082/upload/health
 curl -fsS http://localhost:8083/processamento/health
 curl -fsS http://localhost:8084/bff/health
+curl -fsS http://localhost:8085/notificacao/health
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ./scripts/compose.sh down -v
 

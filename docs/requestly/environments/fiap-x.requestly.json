@@ -26,6 +26,10 @@
           "type": "string",
           "syncValue": "http://localhost:8084/bff"
         },
+        "notificacaoBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8085"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -64,6 +68,10 @@
           "type": "string",
           "syncValue": "http://localhost:8084/bff"
         },
+        "notificacaoBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8080"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -101,6 +109,10 @@
         "bffBaseUrl": {
           "type": "string",
           "syncValue": "https://api.vcosta-fiap.online/bff"
+        },
+        "notificacaoBaseUrl": {
+          "type": "string",
+          "syncValue": ""
         },
         "token": {
           "type": "secret",
