@@ -83,6 +83,8 @@ services:
         create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "processamento-upload-video-atualizado" "upload-video-atualizado"
         create_subscription "processamento-cancelamento-solicitado" "cancelamento-solicitado"
+        create_subscription "notificacao-upload-video-atualizado" "upload-video-atualizado"
+        create_subscription "notificacao-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "debug-upload-video-atualizado" "upload-video-atualizado"
         create_subscription "debug-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "debug-cancelamento-solicitado" "cancelamento-solicitado"
@@ -319,6 +321,64 @@ services:
       timeout: 5s
       retries: 12
       start_period: 20s
+
+  notificacao:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/notificacao-service:${IMAGE_TAG:-latest}
+    ports:
+      - "8085:8080"
+    environment: &notificacao-env
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=notificacao;Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Autenticacao__BaseUrl: http://autenticacao:8080
+      Upload__BaseUrl: http://upload:8080
+      Email__UseStub: "true"
+      Email__FromEmail: no-reply@fiap-x.local
+      Email__FromName: FIAP X
+      PubSub__UseInMemory: "false"
+      PubSub__ProjectId: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      Hosting__RunWorkers: "false"
+      Hosting__MigrateOnStartup: "true"
+      Hosting__UploadSubscriptionId: notificacao-upload-video-atualizado
+      Hosting__ProcessamentoSubscriptionId: notificacao-processamento-video-atualizado
+      DD_SERVICE: notificacao-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      autenticacao:
+        condition: service_healthy
+      upload:
+        condition: service_healthy
+      pubsub-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/notificacao/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  notificacao-worker:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/notificacao-service:${IMAGE_TAG:-latest}
+    environment:
+      <<: *notificacao-env
+      Hosting__RunWorkers: "true"
+      Hosting__MigrateOnStartup: "false"
+      DD_SERVICE: notificacao-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      autenticacao:
+        condition: service_healthy
+      upload:
+        condition: service_healthy
+      notificacao:
+        condition: service_healthy
+      pubsub-init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

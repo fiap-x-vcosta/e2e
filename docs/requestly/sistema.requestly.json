@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Fluxo e2e: auth, upload, listagem, cancelamento, progresso e zip. Environments: environments/fiap-x.requestly.json."
+      "description": "Fluxo e2e: auth, upload, listagem, cancelamento, progresso, zip e health notificacao. Environments: environments/fiap-x.requestly.json."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -107,6 +107,31 @@
         }
       },
       "rank": "a2"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000014",
+      "name": "health-notificacao",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{notificacaoBaseUrl}}/notificacao/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a3"
     },
     {
       "id": "a1000001-0000-4000-8000-000000000020",

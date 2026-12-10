@@ -10,6 +10,12 @@ internal static class ServiceUrls
 
     public static string Bff { get; } = Env("E2E_BFF_URL", "http://localhost:8084/bff");
 
+    public static string Notificacao { get; } = Env("E2E_NOTIFICACAO_URL", "http://localhost:8085");
+
+    public static string NotificacaoConnectionString { get; } = Env(
+        "E2E_NOTIFICACAO_CONNECTION",
+        "Host=localhost;Port=5432;Database=notificacao;Username=postgres;Password=postgres");
+
     public static string ServiceAuthKey { get; } =
         Env("SERVICE_AUTH_KEY", "local-service-auth-key-change-me");
 
