@@ -159,7 +159,7 @@ public sealed class BffSteps(JsonHttp http, AuthContext ctx)
         using var content = new MultipartFormDataContent();
         var fileContent = new StreamContent(stream);
         fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "file", fileName);
+        content.Add(fileContent, "arquivo", fileName);
 
         var (_, body) = await http.PostMultipartAsync(
             $"{ServiceUrls.Bff}/videos",

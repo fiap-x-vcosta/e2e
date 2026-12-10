@@ -339,7 +339,7 @@
             "form": [
               {
                 "id": 1,
-                "key": "file",
+                "key": "arquivo",
                 "value": "",
                 "isEnabled": true,
                 "type": "file"

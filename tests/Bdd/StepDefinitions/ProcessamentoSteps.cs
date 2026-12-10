@@ -141,7 +141,7 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
         using var content = new MultipartFormDataContent();
         var fileContent = new StreamContent(stream);
         fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "file", "sample.mp4");
+        content.Add(fileContent, "arquivo", "sample.mp4");
 
         var (_, body) = await http.PostMultipartAsync(
             $"{ServiceUrls.Upload}/upload/videos",
