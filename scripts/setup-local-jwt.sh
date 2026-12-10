@@ -46,6 +46,11 @@ JWT_KEY_ID=autenticacao-2026
 
 # JWT_SIGNING_KEY_PEM: exportado por ./scripts/compose.sh a partir de .local/jwt/
 
+# Notificação: stub por padrão (CI/BDD). E-mail real só com EMAIL_USE_STUB=false + SendGrid.
+EMAIL_USE_STUB=true
+SENDGRID_EMAIL=
+SENDGRID_API_KEY=
+
 DD_API_KEY=
 DD_SITE=datadoghq.com
 EOF

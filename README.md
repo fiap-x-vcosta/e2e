@@ -79,7 +79,9 @@ Com o compose no ar:
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ```
 
-Cenários: auth, upload (triagem/thumbs), processamento (sucesso, cancelamento, paralelo), **BFF** (auth/upload/progresso/download/cancel via `/bff`) e **notificação** (outbox stub: sucesso / falha de triagem / sem e-mail em cancelamento), com fixture `tests/Bdd/Fixtures/sample.mp4`. Assertivas de e-mail leem `email_outbox` no Postgres (`Email__UseStub=true`; sem SendGrid no CI).
+Cenários: auth, upload (triagem/thumbs), processamento (sucesso, cancelamento, paralelo), **BFF** (auth/upload/progresso/download/cancel via `/bff`) e **notificação** (outbox stub: sucesso / falha de triagem / sem e-mail em cancelamento), com fixture `tests/Bdd/Fixtures/sample.mp4`. Assertivas de e-mail leem `email_outbox` no Postgres (`EMAIL_USE_STUB=true` por padrão; sem SendGrid no CI).
+
+E-mail real (SendGrid) só no compose local: no `.env` (não versionado) defina `EMAIL_USE_STUB=false`, `SENDGRID_API_KEY` e `SENDGRID_EMAIL` (remetente verificado) e suba de novo `notificacao` / `notificacao-worker`. CI e BDD continuam no stub.
 
 ### Requestly
 

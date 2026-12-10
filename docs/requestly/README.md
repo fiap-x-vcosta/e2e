@@ -19,7 +19,7 @@ Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos servi�
 
 Variáveis compartilhadas: `token`, `userId`, `videoId`, `serviceAuthKey`, `bffBaseUrl`, `notificacaoBaseUrl`.
 
-No **GCP**, use a collection do [`bff-service`](https://github.com/fiap-x-vcosta/bff-service/tree/main/docs/requestly) (`bffBaseUrl`). `authBaseUrl` / `uploadBaseUrl` / `processamentoBaseUrl` / `notificacaoBaseUrl` não têm rota pública (Gateway só `/bff`); `sistema.requestly.json` e SystemApi (`serviceAuthKey`) ficam para Docker/Local. E-mail real no compose do `notificacao-service` (stub off + secrets), não no CI/e2e.
+No **GCP**, use a collection do [`bff-service`](https://github.com/fiap-x-vcosta/bff-service/tree/main/docs/requestly) (`bffBaseUrl`). `authBaseUrl` / `uploadBaseUrl` / `processamentoBaseUrl` / `notificacaoBaseUrl` não têm rota pública (Gateway só `/bff`); `sistema.requestly.json` e SystemApi (`serviceAuthKey`) ficam para Docker/Local. E-mail real: compose e2e com `EMAIL_USE_STUB=false` + `SENDGRID_*` no `.env` (ou compose do `notificacao-service`); CI/BDD ficam no stub.
 
 Login/registro no `autenticacao-service` (ou via `bff`) grava `token` no environment ativo — `upload` / `bff` reutilizam o mesmo `token`.
 

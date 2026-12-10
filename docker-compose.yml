@@ -334,9 +334,10 @@ services:
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
       Autenticacao__BaseUrl: http://autenticacao:8080
       Upload__BaseUrl: http://upload:8080
-      Email__UseStub: "true"
-      Email__FromEmail: no-reply@fiap-x.local
+      Email__UseStub: ${EMAIL_USE_STUB:-true}
+      Email__FromEmail: ${SENDGRID_EMAIL:-no-reply@fiap-x.local}
       Email__FromName: FIAP X
+      SendGrid__ApiKey: ${SENDGRID_API_KEY:-}
       PubSub__UseInMemory: "false"
       PubSub__ProjectId: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
       PUBSUB_EMULATOR_HOST: pubsub:8085
