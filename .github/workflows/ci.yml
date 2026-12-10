@@ -69,6 +69,11 @@ jobs:
 
       - name: Compose up
         # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
+        # Stub forçado: CI nunca chama SendGrid mesmo se o runner tiver secrets no ambiente.
+        env:
+          EMAIL_USE_STUB: "true"
+          SENDGRID_API_KEY: ""
+          SENDGRID_EMAIL: ""
         run: ./scripts/compose.sh up -d
 
       - name: Wait health endpoints
