@@ -30,6 +30,10 @@
           "type": "string",
           "syncValue": "http://localhost:8085"
         },
+        "webBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8087"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -72,6 +76,10 @@
           "type": "string",
           "syncValue": "http://localhost:8080"
         },
+        "webBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:5173"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -113,6 +121,10 @@
         "notificacaoBaseUrl": {
           "type": "string",
           "syncValue": ""
+        },
+        "webBaseUrl": {
+          "type": "string",
+          "syncValue": "https://www.vcosta-fiap.online"
         },
         "token": {
           "type": "secret",

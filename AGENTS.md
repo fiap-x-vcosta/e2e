@@ -16,7 +16,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 | Peça | Papel |
 |------|--------|
-| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` + `notificacao` API/worker (imagens AR) + Postgres + Redis + Pub/Sub + fake-gcs |
+| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` + `notificacao` API/worker + `web` (nginx; imagens AR ou build `WEB_BUILD_CONTEXT`) + Postgres + Redis + Pub/Sub + fake-gcs |
 | `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
 | `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` + `notificacao` (cresce com cada serviço) |
@@ -45,13 +45,14 @@ Código de microsserviço, root module Terraform, manifests `k8s/` de serviço e
 ```bash
 ./scripts/setup-local-jwt.sh
 gcloud auth configure-docker us-central1-docker.pkg.dev
-./scripts/compose.sh pull
-./scripts/compose.sh up -d
+./scripts/compose.sh pull --ignore-pull-failures
+./scripts/compose.sh up -d --build
 curl -fsS http://localhost:8081/autenticacao/health
 curl -fsS http://localhost:8082/upload/health
 curl -fsS http://localhost:8083/processamento/health
 curl -fsS http://localhost:8084/bff/health
 curl -fsS http://localhost:8085/notificacao/health
+curl -fsS http://localhost:8087/health
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ./scripts/compose.sh down -v
 

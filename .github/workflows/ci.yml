@@ -23,6 +23,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Checkout web (build context)
+        uses: actions/checkout@v6
+        with:
+          repository: fiap-x-vcosta/web
+          path: .deps/web
+          token: ${{ secrets.DEMO_ORCHESTRATOR_PAT }}
+
       - name: Check required org vars
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
@@ -65,16 +72,18 @@ jobs:
         run: ./scripts/setup-local-jwt.sh
 
       - name: Pull images
-        run: ./scripts/compose.sh pull
+        run: ./scripts/compose.sh pull --ignore-pull-failures
 
       - name: Compose up
         # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
         # Stub forçado: CI nunca chama SendGrid mesmo se o runner tiver secrets no ambiente.
+        # web: build a partir de .deps/web (imagem AR ainda opcional).
         env:
           EMAIL_USE_STUB: "true"
           SENDGRID_API_KEY: ""
           SENDGRID_EMAIL: ""
-        run: ./scripts/compose.sh up -d
+          WEB_BUILD_CONTEXT: .deps/web
+        run: ./scripts/compose.sh up -d --build
 
       - name: Wait health endpoints
         run: |
@@ -85,6 +94,7 @@ jobs:
             "http://localhost:8083/processamento/health"
             "http://localhost:8084/bff/health"
             "http://localhost:8085/notificacao/health"
+            "http://localhost:8087/health"
           )
           for url in "${endpoints[@]}"; do
             ok=0

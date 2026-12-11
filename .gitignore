@@ -30,6 +30,9 @@ coverage*.xml
 # Compose volumes
 postgres_data/
 
+# Checkout do repo web no CI (build context)
+.deps/
+
 # OS
 .DS_Store
 Thumbs.db

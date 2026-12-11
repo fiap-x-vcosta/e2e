@@ -32,6 +32,7 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 | `:8083` | `processamento-service` (API); worker no mesmo compose |
 | `:8084` | `bff-service` (PathBase `/bff`) |
 | `:8085` | `notificacao-service` (API); worker no mesmo compose (`Email__UseStub=true`) |
+| `:8087` | [`web`](https://github.com/fiap-x-vcosta/web) (nginx estático; proxy `/bff/` → `bff`) |
 | `:5432` | Postgres 16 (`autenticacao`, `upload`, `processamento`, `notificacao`) |
 | `:6379` | Redis 7 (cache-aside do `bff`) |
 | `:8086` | Emulador Pub/Sub |
@@ -44,20 +45,21 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ### Pré-requisitos
 
-1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service` e `notificacao-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry.
+1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service` e `notificacao-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry. O `web` pode ser **buildado** do clone local (`WEB_BUILD_CONTEXT`, default `../web`) se a imagem ainda não estiver no AR.
 2. ADC / login GCP com permissão de **pull** no Artifact Registry.
 3. Docker Compose v2.
-4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081`–`8085` / `4443`.
+4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081`–`8085` / `8087` / `4443`.
+5. Clone do [`web`](https://github.com/fiap-x-vcosta/web) irmão a este repo (ou ajuste `WEB_BUILD_CONTEXT` no `.env`).
 
 ```bash
 ./scripts/setup-local-jwt.sh
 gcloud auth login   # se ainda não
 gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
-./scripts/compose.sh pull
-./scripts/compose.sh up -d
+./scripts/compose.sh pull --ignore-pull-failures
+./scripts/compose.sh up -d --build
 ```
 
-`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`.
+`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`. SPA em http://localhost:8087 (mesma origem para `/bff`).
 
 ### Health
 
@@ -67,6 +69,7 @@ curl -fsS http://localhost:8082/upload/health
 curl -fsS http://localhost:8083/processamento/health
 curl -fsS http://localhost:8084/bff/health
 curl -fsS http://localhost:8085/notificacao/health
+curl -fsS http://localhost:8087/health
 ```
 
 UI dos emuladores: http://localhost:9090 (buckets + tópicos; use as subscriptions `debug-*` para puxar mensagens).
@@ -85,7 +88,7 @@ E-mail real (SendGrid) só no compose local: no `.env` (não versionado) defina 
 
 ### Requestly
 
-[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`Docker` / `Local` / `GCP`; `authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `bffBaseUrl`, `notificacaoBaseUrl`, `token`, …).
+[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`Docker` / `Local` / `GCP`; `authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `bffBaseUrl`, `notificacaoBaseUrl`, `webBaseUrl`, `token`, …).
 
 ### Parar
 
@@ -109,7 +112,7 @@ Serviços na matrix atual: **`autenticacao-service`**, **`upload-service`**, **`
 
 | Nome | Onde | Papel |
 |------|------|--------|
-| `DEMO_ORCHESTRATOR_PAT` | só neste repo | PAT fine-grained com Actions read/write na org (o `GITHUB_TOKEN` do `e2e` não dispara workflow em outro repositório) |
+| `DEMO_ORCHESTRATOR_PAT` | só neste repo | PAT fine-grained: Actions read/write na org (demo-up/down) + `contents:read` no [`web`](https://github.com/fiap-x-vcosta/web) (CI faz checkout do build context) |
 
 ```bash
 # Na UI do repo e2e: Actions → demo-up / demo-down → Run workflow
@@ -128,8 +131,7 @@ O e2e cresce conforme os repos existem. Estado atual:
 | [`processamento-service`](https://github.com/fiap-x-vcosta/processamento-service) | Compose API+worker + BDD handoff/sucesso/cancelamento/paralelo + smoke GCP |
 | [`bff-service`](https://github.com/fiap-x-vcosta/bff-service) | Compose PathBase `/bff` + Redis + BDD borda pública + smoke GCP (deploy após deps) |
 | [`notificacao-service`](https://github.com/fiap-x-vcosta/notificacao-service) | Compose API+worker + BDD outbox stub + smoke GCP (e-mail real na janela) |
-
-Novos serviços (web, …) entram estendendo Compose, BDD e `demo-up`.
+| [`web`](https://github.com/fiap-x-vcosta/web) | Compose nginx `:8087` + Requestly `webBaseUrl` (TF/CDN/demo GCP nas partes seguintes) |
 
 ## Layout
 
