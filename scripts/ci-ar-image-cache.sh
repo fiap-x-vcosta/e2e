@@ -24,7 +24,7 @@ require_env() {
 
 image_ref() {
   local svc="$1"
-  printf '%s-docker.pkg.dev/%s/%s/%s:%s' \
+  printf '%s-docker.pkg.dev/%s/%s/%s:%s\n' \
     "${GCP_REGION}" "${GCP_PROJECT_ID}" "${GCP_AR_REPOSITORY}" "${svc}" "${IMAGE_TAG:-latest}"
 }
 
@@ -66,9 +66,10 @@ cmd_digests() {
 cmd_save() {
   require_env
   local out="${1:?usage: save <tar-path>}"
+  local refs=()
+  mapfile -t refs < <(all_refs)
   mkdir -p "$(dirname "${out}")"
-  # shellcheck disable=SC2046
-  docker save -o "${out}" $(all_refs)
+  docker save -o "${out}" "${refs[@]}"
   ls -lh "${out}" >&2
 }
 
