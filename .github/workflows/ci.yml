@@ -71,8 +71,39 @@ jobs:
           GCP_AR_REPOSITORY: ${{ vars.GCP_AR_REPOSITORY }}
         run: ./scripts/setup-local-jwt.sh
 
-      - name: Pull images
-        run: ./scripts/compose.sh pull --ignore-pull-failures
+      # Key = digests de :latest no AR (API leve). Hit → load local; miss → pull + save.
+      # Assim o CI acompanha o latest sem mudar código e sem egress em todo run.
+      - name: Resolve AR image digests
+        id: ar-digests
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GCP_AR_REPOSITORY: ${{ vars.GCP_AR_REPOSITORY }}
+          IMAGE_TAG: latest
+        run: echo "key=$(./scripts/ci-ar-image-cache.sh digests)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache AR images
+        id: ar-cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/ar-images.tar
+          key: ar-images-${{ steps.ar-digests.outputs.key }}
+
+      - name: Load AR images from cache
+        if: steps.ar-cache.outputs.cache-hit == 'true'
+        run: ./scripts/ci-ar-image-cache.sh load .cache/ar-images.tar
+
+      - name: Pull AR images
+        if: steps.ar-cache.outputs.cache-hit != 'true'
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION }}
+          GCP_AR_REPOSITORY: ${{ vars.GCP_AR_REPOSITORY }}
+          IMAGE_TAG: latest
+        run: |
+          set -euo pipefail
+          ./scripts/compose.sh pull --ignore-pull-failures
+          ./scripts/ci-ar-image-cache.sh save .cache/ar-images.tar
 
       - name: Compose up
         # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
@@ -137,6 +168,11 @@ jobs:
             echo "- Runner: \`${{ runner.os }}\`"
             echo "- Artifact Registry: \`${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPOSITORY }}\`"
             echo "- Image tag: \`latest\` (override local via \`IMAGE_TAG\`)"
+            if [[ "${{ steps.ar-cache.outputs.cache-hit }}" == "true" ]]; then
+              echo "- AR image cache: **hit** (\`ar-images-${{ steps.ar-digests.outputs.key }}\`)"
+            else
+              echo "- AR image cache: **miss** (pull + save; key \`ar-images-${{ steps.ar-digests.outputs.key }}\`)"
+            fi
             echo "- Result: **${{ job.status }}**"
             echo
             if [[ -f TestResults/bdd-console.txt ]]; then
