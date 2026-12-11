@@ -381,5 +381,24 @@ services:
       pubsub-init:
         condition: service_completed_successfully
 
+  web:
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/web:${IMAGE_TAG:-latest}
+    build:
+      context: ${WEB_BUILD_CONTEXT:-../web}
+      dockerfile: Dockerfile
+      args:
+        VITE_BFF_BASE_URL: /bff
+    ports:
+      - "8087:8080"
+    depends_on:
+      bff:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
 volumes:
   postgres_data:

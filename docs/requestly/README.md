@@ -4,7 +4,7 @@ Collections do compose local e **environments compartilhados** da org. Detalhe p
 
 | Arquivo | Uso |
 |---------|-----|
-| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento` + `bff` + `notificacao`) |
+| [`sistema.requestly.json`](sistema.requestly.json) | Contrato atual do compose e2e (`autenticacao` + `upload` + `processamento` + `bff` + `notificacao` + `web`) |
 | [`environments/fiap-x.requestly.json`](environments/fiap-x.requestly.json) | Environments **Docker** / **Local** / **GCP** (único arquivo; vars por serviço) |
 
 ## Environments
@@ -13,13 +13,13 @@ Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos servi�
 
 | Nome | Vars principais | Quando |
 |------|-----------------|--------|
-| **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083`, `bffBaseUrl=:8084/bff`, `notificacaoBaseUrl=:8085` | Compose de cada serviço / e2e |
-| **Local** | bases em `:8080`; `bffBaseUrl=:8084/bff` | `dotnet run` (um serviço por vez na porta padrão) |
-| **GCP** | `bffBaseUrl=https://api.vcosta-fiap.online/bff` | Janela `demo-up` — só path público `/bff` |
+| **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083`, `bffBaseUrl=:8084/bff`, `notificacaoBaseUrl=:8085`, `webBaseUrl=:8087` | Compose de cada serviço / e2e |
+| **Local** | bases em `:8080`; `bffBaseUrl=:8084/bff`; `webBaseUrl=:5173` | `dotnet run` / `npm run dev` |
+| **GCP** | `bffBaseUrl=https://api.vcosta-fiap.online/bff`; `webBaseUrl=https://www.vcosta-fiap.online` | Janela `demo-up` — API `/bff` + front CDN |
 
-Variáveis compartilhadas: `token`, `userId`, `videoId`, `serviceAuthKey`, `bffBaseUrl`, `notificacaoBaseUrl`.
+Variáveis compartilhadas: `token`, `userId`, `videoId`, `serviceAuthKey`, `bffBaseUrl`, `notificacaoBaseUrl`, `webBaseUrl`.
 
-No **GCP**, use a collection do [`bff-service`](https://github.com/fiap-x-vcosta/bff-service/tree/main/docs/requestly) (`bffBaseUrl`). `authBaseUrl` / `uploadBaseUrl` / `processamentoBaseUrl` / `notificacaoBaseUrl` não têm rota pública (Gateway só `/bff`); `sistema.requestly.json` e SystemApi (`serviceAuthKey`) ficam para Docker/Local. E-mail real: compose e2e com `EMAIL_USE_STUB=false` + `SENDGRID_*` no `.env` (ou compose do `notificacao-service`); CI/BDD ficam no stub.
+No **GCP**, use a collection do [`bff-service`](https://github.com/fiap-x-vcosta/bff-service/tree/main/docs/requestly) (`bffBaseUrl`) e abra o front em `webBaseUrl`. `authBaseUrl` / `uploadBaseUrl` / `processamentoBaseUrl` / `notificacaoBaseUrl` não têm rota pública (Gateway só `/bff`); `sistema.requestly.json` e SystemApi (`serviceAuthKey`) ficam para Docker/Local. E-mail real: compose e2e com `EMAIL_USE_STUB=false` + `SENDGRID_*` no `.env` (ou compose do `notificacao-service`); CI/BDD ficam no stub.
 
 Login/registro no `autenticacao-service` (ou via `bff`) grava `token` no environment ativo — `upload` / `bff` reutilizam o mesmo `token`.
 
