@@ -19,6 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         repo:
+          - web
           - bff-service
           - autenticacao-service
           - upload-service
