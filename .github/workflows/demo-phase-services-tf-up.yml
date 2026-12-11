@@ -24,6 +24,7 @@ jobs:
           - processamento-service
           - bff-service
           - notificacao-service
+          - web
 
     steps:
       - name: Checkout

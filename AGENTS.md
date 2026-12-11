@@ -26,7 +26,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `docs/requestly/` | Collection e2e + environments compartilhados (`fiap-x.requestly.json`) |
 | `.github/workflows/ci.yml` | WIF + compose AR + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
-| `.github/workflows/demo-phase-*.yml` | Matrix por repo (`infra-k8s` ∥ `infra-events` + serviços) |
+| `.github/workflows/demo-phase-*.yml` | Matrix por repo (`infra-k8s` ∥ `infra-events` + serviços + `web` TF/publish/smoke) |
 | `.cursor/rules/` | Regras obrigatórias para agentes |
 
 ## Fora de escopo
