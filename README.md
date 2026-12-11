@@ -18,7 +18,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs) — [arquitetu
 
 | Tipo | Quando | Automático? |
 |------|--------|-------------|
-| **CI** (BDD / Compose) | PR / push | Sim |
+| **CI** (BDD / Compose) | PR / push | Sim — imagens AR com cache GHA (key = digests de `:latest`; hit evita egress) |
 | **`demo-up` / `demo-down`** | Smoke GCP / janela demo | Só manual |
 
 Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down` é obrigatório** (custo).
@@ -142,7 +142,7 @@ O e2e cresce conforme os repos existem. Estado atual:
 | `tests/Bdd/` | Reqnroll (pt-BR) + fixture MP4 |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collections e environments compartilhados |
-| `.github/workflows/ci.yml` | WIF + compose AR + BDD |
+| `.github/workflows/ci.yml` | WIF + compose AR (cache por digest) + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
 | `.github/workflows/demo-phase-*.yml` | Matrix por repo |
 | `.cursor/rules/` | Regras para agentes |

@@ -33,6 +33,9 @@ postgres_data/
 # Checkout do repo web no CI (build context)
 .deps/
 
+# Tarball de imagens AR no CI (actions/cache)
+.cache/
+
 # OS
 .DS_Store
 Thumbs.db
