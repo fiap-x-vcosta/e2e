@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import urllib.error
@@ -18,6 +19,11 @@ ORIGINAIS_BUCKET = os.environ.get("ORIGINAIS_BUCKET", "fiap-x-upload-originais")
 CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "4444"))
 
+ALLOWED_PREFIXES = (
+    "/storage/v1/",
+    "/upload/storage/v1/",
+)
+
 
 def publish_finalize(bucket: str, name: str, size: int, content_type: str) -> None:
     payload = {
@@ -31,23 +37,33 @@ def publish_finalize(bucket: str, name: str, size: int, content_type: str) -> No
         {
             "messages": [
                 {
-                    "data": __import__("base64").b64encode(
-                        json.dumps(payload).encode("utf-8")
-                    ).decode("ascii")
+                    "data": base64.b64encode(json.dumps(payload).encode("utf-8")).decode(
+                        "ascii"
+                    )
                 }
             ]
         }
     ).encode("utf-8")
-    url = f"http://{PUBSUB_HOST}/v1/projects/{PROJECT_ID}/topics/{TOPIC_ID}:publish"
+    # Emulador Pub/Sub local só fala HTTP.
+    url = f"http://{PUBSUB_HOST}/v1/projects/{PROJECT_ID}/topics/{TOPIC_ID}:publish"  # NOSONAR python:S5332
     req = urllib.request.Request(
         url, data=body, method="POST", headers={"Content-Type": "application/json"}
     )
-    with urllib.request.urlopen(req, timeout=10) as resp:
+    with urllib.request.urlopen(req, timeout=10) as resp:  # NOSONAR python:S5332
         resp.read()
 
 
+def is_safe_path(path: str) -> bool:
+    if not path or ".." in path or path.startswith("//"):
+        return False
+    parsed = urllib.parse.urlparse(path)
+    if parsed.scheme or parsed.netloc:
+        return False
+    return any(parsed.path.startswith(prefix) for prefix in ALLOWED_PREFIXES)
+
+
 def extract_object(path: str, query: str) -> tuple[str, str] | None:
-    parsed = urllib.parse.parse_qs(query)
+    parsed_qs = urllib.parse.parse_qs(query)
     # /upload/storage/v1/b/{bucket}/o?uploadType=media&name=...
     if "/upload/storage/v1/b/" in path and path.rstrip("/").endswith("/o"):
         parts = path.split("/")
@@ -56,7 +72,7 @@ def extract_object(path: str, query: str) -> tuple[str, str] | None:
             bucket = parts[b_idx + 1]
         except (ValueError, IndexError):
             return None
-        name = parsed.get("name", [None])[0]
+        name = parsed_qs.get("name", [None])[0]
         if bucket and name:
             return bucket, urllib.parse.unquote(name)
         return None
@@ -109,10 +125,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         self._proxy()
 
+    def _reject(self, status: int, message: str) -> None:
+        body = message.encode("utf-8")
+        self.send_response(status)
+        self._cors()
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
     def _proxy(self) -> None:
         length = int(self.headers.get("Content-Length", "0") or "0")
         body = self.rfile.read(length) if length > 0 else b""
         path = self.path
+        if not is_safe_path(path):
+            self._reject(400, "path not allowed")
+            return
+
         parsed = urllib.parse.urlparse(path)
         object_info = extract_object(parsed.path, parsed.query)
 
@@ -122,6 +152,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "PUT" and "uploadType=media" in (parsed.query or ""):
             method = "POST"
 
+        # Só encaminha para o UPSTREAM fixo do compose (sem host vindo do cliente).
         url = f"{UPSTREAM}{upstream_path}"
         headers = {
             k: v
@@ -139,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
             req.add_header(k, v)
 
         try:
-            with urllib.request.urlopen(req, timeout=300) as resp:
+            with urllib.request.urlopen(req, timeout=300) as resp:  # NOSONAR python:S5332
                 resp_body = resp.read()
                 status = resp.status
                 resp_headers = {k: v for k, v in resp.headers.items()}
