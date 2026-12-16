@@ -235,7 +235,7 @@ def main() -> None:
         f"gcs-finalize-proxy listening on :{LISTEN_PORT} → {UPSTREAM}; "
         f"finalize topic={TOPIC_ID}"
     )
-    server.serve_forever()
+    server.serve_forever()  # NOSONAR python:S5332 — HTTP só no compose local
 
 
 if __name__ == "__main__":
