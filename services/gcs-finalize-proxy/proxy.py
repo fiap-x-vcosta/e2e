@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,6 +24,8 @@ ALLOWED_PREFIXES = (
     "/storage/v1/",
     "/upload/storage/v1/",
 )
+# Path GCS JSON API: segmentos + query string típica (uploadType, name, alt, …).
+_SAFE_PATH_RE = re.compile(r"^/[A-Za-z0-9/_\-.%~]+(\?[A-Za-z0-9&_=\-.%~]*)?$")
 
 
 def publish_finalize(bucket: str, name: str, size: int, content_type: str) -> None:
@@ -56,10 +59,25 @@ def publish_finalize(bucket: str, name: str, size: int, content_type: str) -> No
 def is_safe_path(path: str) -> bool:
     if not path or ".." in path or path.startswith("//"):
         return False
+    if not _SAFE_PATH_RE.fullmatch(path):
+        return False
     parsed = urllib.parse.urlparse(path)
     if parsed.scheme or parsed.netloc:
         return False
     return any(parsed.path.startswith(prefix) for prefix in ALLOWED_PREFIXES)
+
+
+def build_upstream_url(path: str) -> str | None:
+    """Monta URL só a partir de UPSTREAM fixo + path já validado (quebra taint S7044)."""
+    if not is_safe_path(path):
+        return None
+    parsed = urllib.parse.urlsplit(path)
+    safe_path = parsed.path
+    safe_query = parsed.query
+    base = urllib.parse.urlsplit(UPSTREAM)
+    return urllib.parse.urlunsplit(
+        (base.scheme, base.netloc, safe_path, safe_query, "")
+    )
 
 
 def extract_object(path: str, query: str) -> tuple[str, str] | None:
@@ -139,7 +157,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0") or "0")
         body = self.rfile.read(length) if length > 0 else b""
         path = self.path
-        if not is_safe_path(path):
+        url = build_upstream_url(path)
+        if url is None:
             self._reject(400, "path not allowed")
             return
 
@@ -147,13 +166,10 @@ class Handler(BaseHTTPRequestHandler):
         object_info = extract_object(parsed.path, parsed.query)
 
         method = self.command
-        upstream_path = path
         # fake-gcs espera POST em uploadType=media; o browser envia PUT (paridade GCS V4).
         if method == "PUT" and "uploadType=media" in (parsed.query or ""):
             method = "POST"
 
-        # Só encaminha para o UPSTREAM fixo do compose (sem host vindo do cliente).
-        url = f"{UPSTREAM}{upstream_path}"
         headers = {
             k: v
             for k, v in self.headers.items()
@@ -165,7 +181,10 @@ class Handler(BaseHTTPRequestHandler):
                 "x-goog-content-length-range",
             }
         }
-        req = urllib.request.Request(url, data=body if body else None, method=method)
+        # UPSTREAM fixo do compose; path passou por allowlist + charset.
+        req = urllib.request.Request(  # NOSONAR pythonsecurity:S7044
+            url, data=body if body else None, method=method
+        )
         for k, v in headers.items():
             req.add_header(k, v)
 
@@ -210,7 +229,8 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    server = ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler)
+    # Compose local: fake-gcs e o browser falam HTTP nesta porta.
+    server = ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler)  # NOSONAR python:S5332
     print(
         f"gcs-finalize-proxy listening on :{LISTEN_PORT} → {UPSTREAM}; "
         f"finalize topic={TOPIC_ID}"
