@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import re
@@ -19,6 +20,7 @@ TOPIC_ID = os.environ.get("FINALIZE_TOPIC_ID", "upload-originais-object-finalize
 ORIGINAIS_BUCKET = os.environ.get("ORIGINAIS_BUCKET", "fiap-x-upload-originais")
 CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
 LISTEN_PORT = int(os.environ.get("LISTEN_PORT", "4444"))
+CHUNK_SIZE = 64 * 1024
 
 ALLOWED_PREFIXES = (
     "/storage/v1/",
@@ -67,17 +69,17 @@ def is_safe_path(path: str) -> bool:
     return any(parsed.path.startswith(prefix) for prefix in ALLOWED_PREFIXES)
 
 
-def build_upstream_url(path: str) -> str | None:
-    """Monta URL só a partir de UPSTREAM fixo + path já validado (quebra taint S7044)."""
+def build_upstream_parts(path: str) -> tuple[str, int, str] | None:
+    """Host/port/path upstream a partir de UPSTREAM fixo + path validado."""
     if not is_safe_path(path):
         return None
     parsed = urllib.parse.urlsplit(path)
-    safe_path = parsed.path
-    safe_query = parsed.query
     base = urllib.parse.urlsplit(UPSTREAM)
-    return urllib.parse.urlunsplit(
-        (base.scheme, base.netloc, safe_path, safe_query, "")
-    )
+    if not base.hostname:
+        return None
+    port = base.port or (443 if base.scheme == "https" else 80)
+    target = urllib.parse.urlunsplit(("", "", parsed.path, parsed.query, ""))
+    return base.hostname, port, target or "/"
 
 
 def extract_object(path: str, query: str) -> tuple[str, str] | None:
@@ -155,13 +157,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def _proxy(self) -> None:
         length = int(self.headers.get("Content-Length", "0") or "0")
-        body = self.rfile.read(length) if length > 0 else b""
         path = self.path
-        url = build_upstream_url(path)
-        if url is None:
+        upstream = build_upstream_parts(path)
+        if upstream is None:
+            # Consome o body para não deixar a conexão presa.
+            if length > 0:
+                remaining = length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(CHUNK_SIZE, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
             self._reject(400, "path not allowed")
             return
 
+        host, port, target = upstream
         parsed = urllib.parse.urlparse(path)
         object_info = extract_object(parsed.path, parsed.query)
 
@@ -181,22 +191,35 @@ class Handler(BaseHTTPRequestHandler):
                 "x-goog-content-length-range",
             }
         }
-        # UPSTREAM fixo do compose; path passou por allowlist + charset.
-        req = urllib.request.Request(  # NOSONAR pythonsecurity:S7044
-            url, data=body if body else None, method=method
-        )
-        for k, v in headers.items():
-            req.add_header(k, v)
 
         try:
-            with urllib.request.urlopen(req, timeout=300) as resp:  # NOSONAR python:S5332
-                resp_body = resp.read()
-                status = resp.status
-                resp_headers = {k: v for k, v in resp.headers.items()}
-        except urllib.error.HTTPError as err:
-            resp_body = err.read()
-            status = err.code
-            resp_headers = {k: v for k, v in err.headers.items()} if err.headers else {}
+            conn = http.client.HTTPConnection(host, port, timeout=300)
+            conn.putrequest(method, target, skip_host=False, skip_accept_encoding=True)
+            for key, value in headers.items():
+                if key.lower() == "content-length":
+                    continue
+                conn.putheader(key, value)
+            if length > 0:
+                conn.putheader("Content-Length", str(length))
+            conn.endheaders()
+
+            remaining = length
+            while remaining > 0:
+                chunk = self.rfile.read(min(CHUNK_SIZE, remaining))
+                if not chunk:
+                    break
+                conn.send(chunk)
+                remaining -= len(chunk)
+
+            resp = conn.getresponse()
+            resp_body = resp.read()
+            status = resp.status
+            resp_headers = {k: v for k, v in resp.getheaders()}
+            conn.close()
+        except (TimeoutError, OSError, http.client.HTTPException) as err:
+            print(f"gcs-finalize-proxy: upstream error: {err}")
+            self._reject(502, "storage upstream unreachable")
+            return
 
         self.send_response(status)
         # CORS só do proxy: fake-gcs manda Allow-Credentials + Origin * (inválido no browser).
@@ -232,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
                 publish_finalize(
                     bucket,
                     name,
-                    len(body),
+                    length,
                     self.headers.get("Content-Type", "application/octet-stream"),
                 )
                 print(f"gcs-finalize-proxy: published finalize for {bucket}/{name}")
