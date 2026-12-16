@@ -145,12 +145,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self) -> None:
         self._proxy()
 
-    def _reject(self, status: int, message: str) -> None:
+    def _drain(self, remaining: int) -> None:
+        while remaining > 0:
+            chunk = self.rfile.read(min(CHUNK_SIZE, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+
+    def _reject(self, status: int, message: str, *, close: bool = False) -> None:
         body = message.encode("utf-8")
         self.send_response(status)
         self._cors()
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        if close:
+            self.send_header("Connection", "close")
+            self.close_connection = True
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -160,15 +170,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path
         upstream = build_upstream_parts(path)
         if upstream is None:
-            # Consome o body para não deixar a conexão presa.
-            if length > 0:
-                remaining = length
-                while remaining > 0:
-                    chunk = self.rfile.read(min(CHUNK_SIZE, remaining))
-                    if not chunk:
-                        break
-                    remaining -= len(chunk)
-            self._reject(400, "path not allowed")
+            self._drain(length)
+            self._reject(400, "path not allowed", close=True)
             return
 
         host, port, target = upstream
@@ -192,6 +195,7 @@ class Handler(BaseHTTPRequestHandler):
             }
         }
 
+        unread = length
         try:
             conn = http.client.HTTPConnection(host, port, timeout=300)
             conn.putrequest(method, target, skip_host=False, skip_accept_encoding=True)
@@ -203,13 +207,12 @@ class Handler(BaseHTTPRequestHandler):
                 conn.putheader("Content-Length", str(length))
             conn.endheaders()
 
-            remaining = length
-            while remaining > 0:
-                chunk = self.rfile.read(min(CHUNK_SIZE, remaining))
+            while unread > 0:
+                chunk = self.rfile.read(min(CHUNK_SIZE, unread))
                 if not chunk:
                     break
                 conn.send(chunk)
-                remaining -= len(chunk)
+                unread -= len(chunk)
 
             resp = conn.getresponse()
             resp_body = resp.read()
@@ -218,7 +221,8 @@ class Handler(BaseHTTPRequestHandler):
             conn.close()
         except (TimeoutError, OSError, http.client.HTTPException) as err:
             print(f"gcs-finalize-proxy: upstream error: {err}")
-            self._reject(502, "storage upstream unreachable")
+            self._drain(unread)
+            self._reject(502, "storage upstream unreachable", close=True)
             return
 
         self.send_response(status)

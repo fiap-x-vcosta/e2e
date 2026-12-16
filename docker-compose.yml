@@ -95,6 +95,7 @@ services:
   fake-gcs:
     image: fsouza/fake-gcs-server:1.52.2
     command: ["-scheme", "http", "-port", "4443", "-external-url", "http://fake-gcs:4443"]
+    restart: unless-stopped
 
   gcs-finalize-proxy:
     build:
