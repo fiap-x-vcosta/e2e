@@ -199,9 +199,21 @@ class Handler(BaseHTTPRequestHandler):
             resp_headers = {k: v for k, v in err.headers.items()} if err.headers else {}
 
         self.send_response(status)
+        # CORS só do proxy: fake-gcs manda Allow-Credentials + Origin * (inválido no browser).
         self._cors()
+        hop_by_hop = {
+            "transfer-encoding",
+            "connection",
+            "content-length",
+            "access-control-allow-origin",
+            "access-control-allow-methods",
+            "access-control-allow-headers",
+            "access-control-allow-credentials",
+            "access-control-expose-headers",
+            "access-control-max-age",
+        }
         for k, v in resp_headers.items():
-            if k.lower() in {"transfer-encoding", "connection", "content-length"}:
+            if k.lower() in hop_by_hop:
                 continue
             self.send_header(k, v)
         self.send_header("Content-Length", str(len(resp_body)))
