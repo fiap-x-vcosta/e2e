@@ -47,7 +47,7 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ### Pré-requisitos
 
-1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service` e `notificacao-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry. O `web` pode ser **buildado** do clone local (`WEB_BUILD_CONTEXT`, default `../web`) se a imagem ainda não estiver no AR.
+1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service` e `notificacao-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry. O `web` **não** está no AR (publish-gcs); o compose sempre **builda** do clone local (`WEB_BUILD_CONTEXT`, default `../web`, tag `fiap-x-web:local`).
 2. ADC / login GCP com permissão de **pull** no Artifact Registry.
 3. Docker Compose v2.
 4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081`–`8085` / `8087` / `4443`.
