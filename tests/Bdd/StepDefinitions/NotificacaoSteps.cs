@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using E2e.Bdd.Support;
@@ -19,18 +18,17 @@ public sealed class NotificacaoSteps(JsonHttp http, AuthContext ctx)
         }
 
         http.SetBearer(ctx.Token);
-        using var content = new MultipartFormDataContent();
-        var bytes = Encoding.UTF8.GetBytes("isto-nao-e-um-video");
-        var fileContent = new ByteArrayContent(bytes);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "arquivo", "invalido.mp4");
-
-        var (_, body) = await http.PostMultipartAsync(
+        var session = await http.PostAsync(
             $"{ServiceUrls.Upload}/upload/videos",
-            content,
+            new { nomeOriginal = "invalido.mp4", contentType = "video/mp4" },
             HttpStatusCode.Accepted);
-
-        ctx.VideoId = body.GetProperty("videoId").GetGuid();
+        ctx.VideoId = session.GetProperty("videoId").GetGuid();
+        var uploadUrl = session.GetProperty("uploadUrl").GetString()
+            ?? throw new InvalidOperationException("uploadUrl ausente.");
+        await SignedUpload.PutBytesAsync(
+            uploadUrl,
+            Encoding.UTF8.GetBytes("isto-nao-e-um-video"),
+            "video/mp4");
     }
 
     [When("a triagem rejeita o vídeo")]

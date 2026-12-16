@@ -77,9 +77,10 @@ services:
             -d "{\"topic\":\"projects/$${PROJECT}/topics/$$2\"}" || true)"
           case "$$code" in 200|409) ;; *) echo "failed sub $$1: HTTP $$code" >&2; exit 1 ;; esac
         }
-        for topic in upload-video-atualizado processamento-video-atualizado cancelamento-solicitado; do
+        for topic in upload-video-atualizado processamento-video-atualizado cancelamento-solicitado upload-originais-object-finalize; do
           create_topic "$$topic"
         done
+        create_subscription "upload-originais-object-finalize" "upload-originais-object-finalize"
         create_subscription "upload-processamento-video-atualizado" "processamento-video-atualizado"
         create_subscription "processamento-upload-video-atualizado" "upload-video-atualizado"
         create_subscription "processamento-cancelamento-solicitado" "cancelamento-solicitado"
@@ -94,8 +95,22 @@ services:
   fake-gcs:
     image: fsouza/fake-gcs-server:1.52.2
     command: ["-scheme", "http", "-port", "4443", "-external-url", "http://fake-gcs:4443"]
+
+  gcs-finalize-proxy:
+    build:
+      context: ./services/gcs-finalize-proxy
     ports:
-      - "4443:4443"
+      - "4444:4444"
+    environment:
+      FAKE_GCS_UPSTREAM: http://fake-gcs:4443
+      PUBSUB_EMULATOR_HOST: pubsub:8085
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:?PUBSUB_PROJECT_ID is required}
+      FINALIZE_TOPIC_ID: upload-originais-object-finalize
+      ORIGINAIS_BUCKET: fiap-x-upload-originais
+      CORS_ORIGIN: "*"
+    depends_on:
+      - fake-gcs
+      - pubsub-init
 
   gcs-init:
     image: curlimages/curl:8.12.1
@@ -126,12 +141,14 @@ services:
       - "9090:80"
     environment:
       PUBSUB_EMULATOR_URL: pubsub:8085
-      STORAGE_EMULATOR_URL: fake-gcs:4443
+      STORAGE_EMULATOR_URL: gcs-finalize-proxy:4444
     depends_on:
       gcs-init:
         condition: service_completed_successfully
       pubsub-init:
         condition: service_completed_successfully
+      gcs-finalize-proxy:
+        condition: service_started
 
   autenticacao:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
@@ -176,6 +193,7 @@ services:
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
       Storage__UseInMemory: "false"
       Storage__EmulatorHost: http://fake-gcs:4443
+      Storage__SignedUrlPublicBase: ${GCS_SIGNED_URL_PUBLIC_BASE:-http://localhost:4444}
       Storage__OriginaisBucket: fiap-x-upload-originais
       Storage__ThumbsBucket: fiap-x-upload-thumbs
       Media__UseStub: "false"
@@ -186,6 +204,7 @@ services:
       Hosting__RunWorkers: "false"
       Hosting__MigrateOnStartup: "true"
       Hosting__ProcessamentoSubscriptionId: upload-processamento-video-atualizado
+      Hosting__FinalizeSubscriptionId: upload-originais-object-finalize
       Processamento__BaseUrl: http://processamento-api:8080
       Processamento__CancelPath: /system/processamento/videos/{videoId}/cancelamento
       DD_SERVICE: upload-service

@@ -137,18 +137,12 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
 
     private async Task<Guid> UploadSampleAsync()
     {
-        await using var stream = File.OpenRead(ServiceUrls.SampleMp4Path);
-        using var content = new MultipartFormDataContent();
-        var fileContent = new StreamContent(stream);
-        fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "arquivo", "sample.mp4");
-
-        var (_, body) = await http.PostMultipartAsync(
+        http.SetBearer(ctx.Token);
+        return await SignedUpload.CreateSessionAndPutAsync(
+            http,
             $"{ServiceUrls.Upload}/upload/videos",
-            content,
-            HttpStatusCode.Accepted);
-
-        return body.GetProperty("videoId").GetGuid();
+            ServiceUrls.SampleMp4Path,
+            "sample.mp4");
     }
 
     private async Task WaitVideoStatusAsync(Guid videoId, string expected, TimeSpan timeout)

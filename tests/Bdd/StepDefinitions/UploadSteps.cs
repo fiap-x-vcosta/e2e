@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
 using E2e.Bdd.Support;
 using Reqnroll;
@@ -24,24 +23,12 @@ public sealed class UploadSteps(JsonHttp http, AuthContext ctx)
             throw new InvalidOperationException("Token ausente antes do upload.");
         }
 
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException($"Fixture MP4 não encontrada: {path}");
-        }
-
         http.SetBearer(ctx.Token);
-        await using var stream = File.OpenRead(path);
-        using var content = new MultipartFormDataContent();
-        var fileContent = new StreamContent(stream);
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue("video/mp4");
-        content.Add(fileContent, "arquivo", fileName);
-
-        var (_, body) = await http.PostMultipartAsync(
+        ctx.VideoId = await SignedUpload.CreateSessionAndPutAsync(
+            http,
             $"{ServiceUrls.Upload}/upload/videos",
-            content,
-            HttpStatusCode.Accepted);
-
-        ctx.VideoId = body.GetProperty("videoId").GetGuid();
+            path,
+            fileName);
     }
 
     [Then("o upload é aceito com um videoId")]
