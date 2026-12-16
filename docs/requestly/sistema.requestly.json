@@ -383,7 +383,7 @@
       "data": {
         "type": "http",
         "request": {
-          "url": "{{uploadBaseUrl}}/upload/videos?limit=20",
+          "url": "{{uploadBaseUrl}}/upload/videos?limit=20&sort=criadoEm:desc",
           "method": "GET",
           "headers": [
             {
