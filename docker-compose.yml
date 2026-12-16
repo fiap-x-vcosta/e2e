@@ -401,7 +401,8 @@ services:
         condition: service_completed_successfully
 
   web:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/web:${IMAGE_TAG:-latest}
+    # Sem imagem no AR (front publica via GCS). Nome local evita warning no `compose pull`.
+    image: fiap-x-web:local
     build:
       context: ${WEB_BUILD_CONTEXT:-../web}
       dockerfile: Dockerfile

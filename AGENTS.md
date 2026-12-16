@@ -16,7 +16,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 | Peça | Papel |
 |------|--------|
-| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` + `notificacao` API/worker + `web` (nginx; imagens AR ou build `WEB_BUILD_CONTEXT`) + Postgres + Redis + Pub/Sub + fake-gcs |
+| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker + `bff` + `notificacao` API/worker + `web` (nginx; build local `WEB_BUILD_CONTEXT` → `fiap-x-web:local`) + Postgres + Redis + Pub/Sub + fake-gcs |
 | `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
 | `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` + `notificacao` (cresce com cada serviço) |
