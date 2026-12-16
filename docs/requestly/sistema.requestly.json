@@ -360,24 +360,16 @@
           "queryParams": [],
           "pathVariables": [],
           "body": {
-            "contentType": "form",
-            "form": [
-              {
-                "id": 1,
-                "key": "arquivo",
-                "value": "",
-                "isEnabled": true,
-                "type": "file"
-              }
-            ]
+            "contentType": "application/json",
+            "raw": "{\n  \"nomeOriginal\": \"sample.mp4\",\n  \"contentType\": \"video/mp4\"\n}"
           },
-          "contentType": "form"
+          "contentType": "application/json"
         },
         "auth": {
           "type": "inherit"
         },
         "scripts": {
-          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); }"
+          "postResponse": "var j = rq.response.json(); if (j && j.videoId) { rq.environment.set(\"videoId\", j.videoId); } if (j && j.uploadUrl) { rq.environment.set(\"uploadUrl\", j.uploadUrl); }"
         }
       },
       "rank": "a0"
