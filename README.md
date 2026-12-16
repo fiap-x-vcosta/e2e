@@ -41,7 +41,9 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 
 Tópicos do catálogo + subscriptions de serviço (`upload-processamento-video-atualizado`, `processamento-upload-video-atualizado`, `processamento-cancelamento-solicitado`, `notificacao-upload-video-atualizado`, `notificacao-processamento-video-atualizado`) e `debug-*` para inspecionar na UI.
 
-No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`).
+Tópico de plataforma (fora do catálogo): `upload-originais-object-finalize` — notificação de objeto no frio de originais ([ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md)). O fake-gcs não emite `OBJECT_FINALIZE`; o compose usa um **proxy** na frente do fake-gcs que, após PUT 2xx, publica nesse tópico no emulator. O worker de `upload` só consome a subscription.
+
+No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`). Upload do original: sessão via `/bff` + PUT direto no storage (URL assinada).
 
 ### Pré-requisitos
 
