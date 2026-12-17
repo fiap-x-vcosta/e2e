@@ -229,6 +229,7 @@ services:
 
   upload-worker:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/upload-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     environment:
       <<: *upload-env
       Hosting__RunWorkers: "true"
@@ -290,6 +291,7 @@ services:
 
   processamento-worker:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     environment:
       <<: *processamento-env
       Hosting__RunWorkers: "true"
@@ -384,6 +386,7 @@ services:
 
   notificacao-worker:
     image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/notificacao-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
     environment:
       <<: *notificacao-env
       Hosting__RunWorkers: "true"
