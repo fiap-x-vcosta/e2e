@@ -32,6 +32,7 @@ Funcionalidade: Notificação por e-mail no compose e2e
     Então o upload é aceito com um videoId
     Quando a triagem conclui o vídeo
     Quando o handoff do processamento está disponível
+    Quando o processamento está em andamento
     Quando solicito cancelamento do vídeo
     Então o cancelamento é aceito
     Quando o cancelamento é confirmado
