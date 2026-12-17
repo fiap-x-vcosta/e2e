@@ -47,11 +47,13 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ### Pré-requisitos
 
-1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service` e `notificacao-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry. O `web` **não** está no AR (publish-gcs); o compose sempre **builda** do clone local (`WEB_BUILD_CONTEXT`, default `../web`, tag `fiap-x-web:local`).
-2. ADC / login GCP com permissão de **pull** no Artifact Registry.
+1. Imagens dos serviços **ou** build local (abaixo). O `web` **não** está no AR (publish-gcs); o compose sempre usa build/tag local (`WEB_BUILD_CONTEXT`, default `../web`, tag `fiap-x-web:local`).
+2. Para puxar do AR: ADC / login GCP com permissão de **pull**. Para build local: clones irmãos dos serviços + `NUGET_AUTH_TOKEN` (PAT `read:packages`) ou `gh auth`.
 3. Docker Compose v2.
 4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081`–`8085` / `8087` / `4443`.
 5. Clone do [`web`](https://github.com/fiap-x-vcosta/web) irmão a este repo (ou ajuste `WEB_BUILD_CONTEXT` no `.env`).
+
+**Opção A — imagens do Artifact Registry**
 
 ```bash
 ./scripts/setup-local-jwt.sh
@@ -59,6 +61,17 @@ gcloud auth login   # se ainda não
 gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
 ./scripts/compose.sh pull --ignore-pull-failures
 ./scripts/compose.sh up -d --build
+```
+
+**Opção B — build a partir do código local**
+
+Clones irmãos: `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service`, `notificacao-service`, `web`. O script tagueia com o mesmo ref do compose (`…/fiap-x/<serviço>:${IMAGE_TAG}`) para não precisar de pull.
+
+```bash
+./scripts/setup-local-jwt.sh
+export NUGET_AUTH_TOKEN=…   # ou `gh auth login` (o script tenta `gh auth token`)
+./scripts/build-local.sh              # todos; ou: ./scripts/build-local.sh upload web
+./scripts/compose.sh up -d --build    # sem pull
 ```
 
 `./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`. SPA em http://localhost:8087 (mesma origem para `/bff`).
