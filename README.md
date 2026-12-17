@@ -29,7 +29,7 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 |------|---------|
 | `:8081` | `autenticacao-service` |
 | `:8082` | `upload-service` (API); worker no mesmo compose |
-| `:8083` | `processamento-service` (API); worker no mesmo compose |
+| `:8083` | `processamento-service` (API); `worker-inbox` + worker no mesmo compose |
 | `:8084` | `bff-service` (PathBase `/bff`) |
 | `:8085` | `notificacao-service` (API); worker no mesmo compose (`Email__UseStub=true`) |
 | `:8087` | [`web`](https://github.com/fiap-x-vcosta/web) (nginx estático; proxy `/bff/` → `bff`) |
@@ -43,7 +43,7 @@ Tópicos do catálogo + subscriptions de serviço (`upload-processamento-video-a
 
 Tópico de plataforma (fora do catálogo): `upload-originais-object-finalize` — notificação de objeto no frio de originais ([ADR 006](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/006-upload-url-assinada-finalize.md)). O fake-gcs não emite `OBJECT_FINALIZE`; o compose usa um **proxy** na frente do fake-gcs que, após PUT 2xx, publica nesse tópico no emulator. O worker de `upload` só consome a subscription.
 
-No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`). Upload do original: sessão via `/bff` + PUT direto no storage (URL assinada).
+No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. URL de leitura no emulador aponta para o fake-gcs (`alt=media`); o worker de `processamento` usa FFmpeg real (`Media__UseStub=false`). Handoff (`upload-video-atualizado` → `Enfileirado`) roda no `processamento-worker-inbox` (`Hosting__RunHandoffConsumer=true`); o `processamento-worker` só claim/FFmpeg/cancel ([ADR 007](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/007-keda-processamento-worker.md)). Réplicas fixas no Compose; escala KEDA só na janela GCP. Upload do original: sessão via `/bff` + PUT direto no storage (URL assinada).
 
 ### Pré-requisitos
 
@@ -110,6 +110,21 @@ Workflows **manuais** que disparam, via `gh`, os `tf-apply` / `tf-destroy` / `de
 
 Serviços na matrix: **`autenticacao-service`**, **`upload-service`**, **`processamento-service`**, **`notificacao-service`**, **`bff-service`**, **`web`**. Deploy: core → `bff` → `publish-gcs` do front. Smoke: HTTPS `/bff/health`, `www` e redirect apex→`www`. Sempre rode **`demo-down`** após o smoke (LB do `web` tem custo fixo).
 
+### Smoke KEDA (`processamento-worker`)
+
+Após `demo-up` (operator no `infra-k8s` + ScaledObject no deploy do `processamento-service`):
+
+```bash
+gcloud container clusters get-credentials fiap-x-gke --region us-central1 --dns-endpoint
+kubectl get pods -n keda
+kubectl get scaledobject,triggerauthentication -n fiap-x
+kubectl get deploy processamento-api processamento-worker-inbox processamento-worker -n fiap-x
+```
+
+- Fila vazia: `processamento-worker` em **0** réplicas; `processamento-worker-inbox` permanece **1**.
+- Após upload que gera handoff (`Enfileirado`): o ScaledObject sobe o worker (até 10); o job conclui e, com cooldown, volta a 0.
+- Canon: [ADR 007](https://github.com/fiap-x-vcosta/docs/blob/main/adrs/007-keda-processamento-worker.md).
+
 ### Secret
 
 | Nome | Onde | Papel |
@@ -126,11 +141,11 @@ O e2e cresce conforme os repos existem. Estado atual:
 
 | Stack / serviço | Papel no e2e |
 |-----------------|--------------|
-| [`infra-k8s`](https://github.com/fiap-x-vcosta/infra-k8s) | Cluster Autopilot, Gateway, WI, DNS da janela (`demo-up`) |
+| [`infra-k8s`](https://github.com/fiap-x-vcosta/infra-k8s) | Cluster Autopilot, Gateway, WI, DNS da janela + operator KEDA (`demo-up`) |
 | [`infra-events`](https://github.com/fiap-x-vcosta/infra-events) | Tópicos Pub/Sub (`demo-up`) |
 | [`autenticacao-service`](https://github.com/fiap-x-vcosta/autenticacao-service) | Compose + BDD + smoke GCP (health in-cluster) |
 | [`upload-service`](https://github.com/fiap-x-vcosta/upload-service) | Compose API+worker + BDD triagem/thumbs + smoke GCP |
-| [`processamento-service`](https://github.com/fiap-x-vcosta/processamento-service) | Compose API+worker + BDD handoff/sucesso/cancelamento/paralelo + smoke GCP |
+| [`processamento-service`](https://github.com/fiap-x-vcosta/processamento-service) | Compose API + worker-inbox + worker; BDD handoff/sucesso/cancelamento/paralelo; smoke KEDA na janela GCP |
 | [`bff-service`](https://github.com/fiap-x-vcosta/bff-service) | Compose PathBase `/bff` + Redis + BDD borda pública + smoke GCP (deploy após deps) |
 | [`notificacao-service`](https://github.com/fiap-x-vcosta/notificacao-service) | Compose API+worker + BDD outbox stub + smoke GCP (e-mail real na janela) |
 | [`web`](https://github.com/fiap-x-vcosta/web) | Compose nginx `:8087` + Requestly `webBaseUrl` + TF GCS/LB/CDN + `publish-gcs` no `demo-up` |
