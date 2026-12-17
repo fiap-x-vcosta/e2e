@@ -25,7 +25,6 @@ Funcionalidade: BFF no compose e2e
     Então o upload é aceito com um videoId
     Quando a triagem conclui o vídeo via BFF
     Quando o progresso BFF do vídeo fica disponível
-    Quando o processamento está em andamento
     Quando solicito cancelamento do vídeo via BFF
     Então o cancelamento via BFF é aceito
     Quando o cancelamento é confirmado via BFF

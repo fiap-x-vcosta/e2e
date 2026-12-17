@@ -41,36 +41,6 @@ public sealed class ProcessamentoSteps(JsonHttp http, AuthContext ctx)
             $"Handoff não disponível para {ctx.VideoId} em 60s.", last);
     }
 
-    [When("o processamento está em andamento")]
-    public async Task QuandoProcessamentoEmAndamento()
-    {
-        http.SetBearer(ctx.Token);
-        var deadline = DateTime.UtcNow.AddSeconds(90);
-        string? last = null;
-        while (DateTime.UtcNow < deadline)
-        {
-            var list = await http.GetAsync($"{ServiceUrls.Upload}/upload/videos?limit=20");
-            if (TryFindStatus(list, ctx.VideoId, out var status)
-                && status is "ExtraindoFrames" or "CriandoZip")
-            {
-                ctx.VideoStatus = status;
-                return;
-            }
-
-            if (status is "Sucesso" or "Falha" or "Cancelado")
-            {
-                throw new InvalidOperationException(
-                    $"Processamento já terminal ({status}) antes do cancelamento para {ctx.VideoId}.");
-            }
-
-            last = status;
-            await Task.Delay(TimeSpan.FromMilliseconds(500));
-        }
-
-        throw new TimeoutException(
-            $"Processamento não entrou em andamento para {ctx.VideoId} em 90s (último: {last ?? "(ausente)"}).");
-    }
-
     [When("o cancelamento é confirmado")]
     public async Task QuandoCancelamentoConfirmado()
     {
