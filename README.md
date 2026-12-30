@@ -127,10 +127,21 @@ Workflows **manuais** que disparam, via `gh`, os `tf-apply` / `tf-destroy` / `de
 
 | Workflow | Fases |
 |----------|-------|
-| [`demo-up`](.github/workflows/demo-up.yml) | **infra** (`infra-k8s` ∥ `infra-events`) → **tf-servicos** (incl. `web`) → **deploy** (serviços → `bff` → `web` publish-gcs) → **smoke** |
-| [`demo-down`](.github/workflows/demo-down.yml) | **k8s** (`infra-k8s`) → **tf-servicos** (incl. `web` primeiro) → **infra** (`infra-events`) |
+| [`demo-up`](.github/workflows/demo-up.yml) | **infra** (`infra-k8s` ∥ `infra-events`) → **tf-servicos** (incl. `web` e `web-admin`) → **deploy** (`assinatura` → core → `bff` ∥ `bff-admin` → publish-gcs de `web` ∥ `web-admin`) → **smoke** |
+| [`demo-down`](.github/workflows/demo-down.yml) | **k8s** (`infra-k8s`) → **tf-servicos** (todos em paralelo, incl. `web` e `web-admin`) → **infra** (`infra-events`) |
 
-Serviços na matrix: **`autenticacao-service`**, **`upload-service`**, **`processamento-service`**, **`notificacao-service`**, **`bff-service`**, **`web`**. Deploy: core → `bff` → `publish-gcs` do front. Smoke: HTTPS `/bff/health`, `www` e redirect apex→`www`. Sempre rode **`demo-down`** após o smoke (LB do `web` tem custo fixo).
+Ordem do deploy:
+
+1. `assinatura-service` — o `autenticacao` cria a assinatura do administrador no startup e não sobe sem ele.
+2. Core em paralelo: `autenticacao-service`, `upload-service`, `processamento-service`, `notificacao-service`.
+3. `bff-service` e `bff-admin-service`.
+4. `publish-gcs` do `web` e do `web-admin`.
+
+Smoke: HTTPS em `/bff/health`, `/bff-admin/health`, `www` e `admin`, mais o redirect apex→`www`.
+
+A senha do administrador na janela é gerada pelo Terraform do `autenticacao-service`, na chave `SeedAdmin__Senha` do secret `autenticacao-service-app-config` (Secret Manager).
+
+Sempre rode **`demo-down`** após o smoke: o Cloud SQL e os load balancers do `web` e do `web-admin` têm custo fixo.
 
 ### Smoke KEDA (`processamento-worker`)
 
@@ -151,7 +162,7 @@ kubectl get deploy processamento-api processamento-worker-inbox processamento-wo
 
 | Nome | Onde | Papel |
 |------|------|--------|
-| `DEMO_ORCHESTRATOR_PAT` | só neste repo | PAT fine-grained: Actions read/write na org (demo-up/down, incl. `web` tf-*/publish-gcs) + `contents:read` no [`web`](https://github.com/fiap-x-vcosta/web) (CI checkout do build context) |
+| `DEMO_ORCHESTRATOR_PAT` | só neste repo | PAT fine-grained: Actions read/write nos repos orquestrados (`infra-k8s`, `infra-events`, os sete serviços, `web` e `web-admin`) + `contents:read` no [`web`](https://github.com/fiap-x-vcosta/web) (CI checkout do build context) |
 
 ```bash
 # Na UI do repo e2e: Actions → demo-up / demo-down → Run workflow
@@ -171,9 +182,9 @@ O e2e cresce conforme os repos existem. Estado atual:
 | [`bff-service`](https://github.com/fiap-x-vcosta/bff-service) | Compose PathBase `/bff` + Redis + BDD borda pública + smoke GCP (deploy após deps) |
 | [`notificacao-service`](https://github.com/fiap-x-vcosta/notificacao-service) | Compose API+worker + BDD outbox stub + smoke GCP (e-mail real na janela) |
 | [`web`](https://github.com/fiap-x-vcosta/web) | Compose nginx `:8087` + Requestly `webBaseUrl` + TF GCS/LB/CDN + `publish-gcs` no `demo-up` |
-| [`assinatura-service`](https://github.com/fiap-x-vcosta/assinatura-service) | Compose `:8088` + BDD (assinatura no registro, limites do plano) |
-| [`bff-admin-service`](https://github.com/fiap-x-vcosta/bff-admin-service) | Compose `:8089` PathBase `/bff-admin` + BDD backoffice |
-| [`web-admin`](https://github.com/fiap-x-vcosta/web-admin) | Compose profile `backoffice` nginx `:8090` + Requestly `webAdminBaseUrl` |
+| [`assinatura-service`](https://github.com/fiap-x-vcosta/assinatura-service) | Compose `:8088` + BDD (assinatura no registro, limites do plano) + smoke GCP (primeiro deploy da janela) |
+| [`bff-admin-service`](https://github.com/fiap-x-vcosta/bff-admin-service) | Compose `:8089` PathBase `/bff-admin` + BDD backoffice + smoke GCP (`/bff-admin/health`) |
+| [`web-admin`](https://github.com/fiap-x-vcosta/web-admin) | Compose profile `backoffice` nginx `:8090` + Requestly `webAdminBaseUrl` + TF GCS/LB/CDN + `publish-gcs` no `demo-up` |
 
 ## Layout
 

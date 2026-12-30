@@ -20,7 +20,10 @@ jobs:
       matrix:
         repo:
           - web
+          - web-admin
           - bff-service
+          - bff-admin-service
+          - assinatura-service
           - autenticacao-service
           - upload-service
           - processamento-service
