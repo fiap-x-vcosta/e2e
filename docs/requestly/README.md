@@ -13,7 +13,7 @@ Importe **uma vez** `environments/fiap-x.requestly.json`. Collections dos servi�
 
 | Nome | Vars principais | Quando |
 |------|-----------------|--------|
-| **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083`, `bffBaseUrl=:8084/bff`, `notificacaoBaseUrl=:8085`, `webBaseUrl=:8087`, `assinaturaBaseUrl=:8088`, `bffAdminBaseUrl=:8089/bff-admin`, `webAdminBaseUrl=:8090` | Compose de cada serviço / e2e (backoffice no profile `backoffice`) |
+| **Docker** | `authBaseUrl=:8081`, `uploadBaseUrl=:8082`, `processamentoBaseUrl=:8083`, `bffBaseUrl=:8084/bff`, `notificacaoBaseUrl=:8085`, `webBaseUrl=:8087`, `assinaturaBaseUrl=:8088`, `bffAdminBaseUrl=:8089/bff-admin`, `webAdminBaseUrl=:8090` | Compose de cada serviço / e2e (`bff-admin` e `web-admin` no profile `backoffice`) |
 | **Local** | bases em `:8080`; `bffBaseUrl=:8084/bff`; `webBaseUrl=:5173`; `assinaturaBaseUrl=:8088`; `bffAdminBaseUrl=:8089/bff-admin`; `webAdminBaseUrl=:5174` | `dotnet run` / `npm run dev` |
 | **GCP** | `bffBaseUrl=https://api.vcosta-fiap.online/bff`; `webBaseUrl=https://www.vcosta-fiap.online` | Janela `demo-up` — API `/bff` + front CDN |
 

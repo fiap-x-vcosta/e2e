@@ -166,9 +166,13 @@ services:
       Jwt__LifetimeMinutes: "60"
       Jwt__SigningKeyPem: ${JWT_SIGNING_KEY_PEM:?JWT_SIGNING_KEY_PEM is required}
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Assinatura__BaseUrl: http://assinatura:8080
+      Assinatura__TimeoutSeconds: "5"
       DD_SERVICE: autenticacao-service
     depends_on:
       postgres:
+        condition: service_healthy
+      assinatura:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/autenticacao/health"]
@@ -449,8 +453,6 @@ services:
       start_period: 10s
 
   postgres-ensure-assinatura:
-    profiles:
-      - backoffice
     image: postgres:16
     restart: "no"
     environment:
@@ -470,8 +472,6 @@ services:
         EOSQL
 
   assinatura:
-    profiles:
-      - backoffice
     image: fiap-x-assinatura-service:local
     pull_policy: build
     build:
