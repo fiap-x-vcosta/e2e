@@ -10,6 +10,8 @@ public sealed class AuthContext
 
     public string Token { get; set; } = string.Empty;
 
+    public string AdminToken { get; set; } = string.Empty;
+
     public Guid UserId { get; set; }
 
     public string ResolvedEmail { get; set; } = string.Empty;
