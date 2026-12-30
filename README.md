@@ -33,7 +33,10 @@ Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down`
 | `:8084` | `bff-service` (PathBase `/bff`) |
 | `:8085` | `notificacao-service` (API); worker no mesmo compose (`Email__UseStub=true`) |
 | `:8087` | [`web`](https://github.com/fiap-x-vcosta/web) (nginx estático; proxy `/bff/` → `bff`) |
-| `:5432` | Postgres 16 (`autenticacao`, `upload`, `processamento`, `notificacao`) |
+| `:8088` | [`assinatura-service`](https://github.com/fiap-x-vcosta/assinatura-service) (profile `backoffice`; build do clone) |
+| `:8089` | [`bff-admin-service`](https://github.com/fiap-x-vcosta/bff-admin-service) (profile `backoffice`; PathBase `/bff-admin`) |
+| `:8090` | [`web-admin`](https://github.com/fiap-x-vcosta/web-admin) (profile `backoffice`; nginx estático; proxy `/bff-admin/` → `bff-admin`) |
+| `:5432` | Postgres 16 (`autenticacao`, `upload`, `processamento`, `notificacao`, `assinatura`) |
 | `:6379` | Redis 7 (cache-aside do `bff`) |
 | `:8086` | Emulador Pub/Sub |
 | `:4443` | `fake-gcs-server` (buckets `fiap-x-upload-originais` / `fiap-x-upload-thumbs` / `fiap-x-processamento-frames`) |
@@ -61,7 +64,21 @@ gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
 ./scripts/compose.sh up -d --build
 ```
 
-`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`. SPA em http://localhost:8087 (mesma origem para `/bff`).
+`./scripts/compose.sh` exporta `JWT_SIGNING_KEY_PEM` a partir de `.local/jwt/` (não versionado). O upload valida JWT via JWKS interno do `autenticacao`. SPA em http://localhost:8087 (mesma origem para `/bff`). O CI **não** ativa o profile `backoffice`.
+
+### Profile `backoffice` (demo local)
+
+Sobe `assinatura` (`:8088`), `bff-admin` (`:8089`) e `web-admin` (`:8090`) e **rebuilda** o `autenticacao` a partir do clone irmão (`role`, seed e `Assinatura__BaseUrl`). As imagens .NET do backoffice ainda não estão no Artifact Registry.
+
+Pré-requisitos extras: clones irmãos `autenticacao-service`, `assinatura-service`, `bff-admin-service` e `web-admin`; `NUGET_AUTH_TOKEN` (PAT `read:packages`); `SEED_ADMIN_SENHA` no `.env`. Volume Postgres já existente: o job `postgres-ensure-assinatura` cria o database `assinatura` se faltar.
+
+```bash
+export NUGET_AUTH_TOKEN=…   # PAT read:packages
+# preencha SEED_ADMIN_SENHA no .env
+./scripts/compose.sh --profile backoffice up -d --build
+```
+
+SPA admin: http://localhost:8090 (mesma origem para `/bff-admin`). Login: `admin@teste.com` e a senha de `SEED_ADMIN_SENHA`.
 
 ### Health
 
@@ -72,6 +89,10 @@ curl -fsS http://localhost:8083/processamento/health
 curl -fsS http://localhost:8084/bff/health
 curl -fsS http://localhost:8085/notificacao/health
 curl -fsS http://localhost:8087/health
+# profile backoffice:
+curl -fsS http://localhost:8088/assinatura/health
+curl -fsS http://localhost:8089/bff-admin/health
+curl -fsS http://localhost:8090/health
 ```
 
 UI dos emuladores: http://localhost:9090 (buckets + tópicos; use as subscriptions `debug-*` para puxar mensagens).
@@ -90,7 +111,7 @@ E-mail real (SendGrid) só no compose local: no `.env` (não versionado) defina 
 
 ### Requestly
 
-[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`Docker` / `Local` / `GCP`; `authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `bffBaseUrl`, `notificacaoBaseUrl`, `webBaseUrl`, `token`, …).
+[`docs/requestly/`](docs/requestly/): collection do compose + environments compartilhados em [`environments/fiap-x.requestly.json`](docs/requestly/environments/fiap-x.requestly.json) (`Docker` / `Local` / `GCP`; `authBaseUrl`, `uploadBaseUrl`, `processamentoBaseUrl`, `bffBaseUrl`, `notificacaoBaseUrl`, `webBaseUrl`, `assinaturaBaseUrl`, `bffAdminBaseUrl`, `webAdminBaseUrl`, `token`, …).
 
 ### Parar
 
@@ -149,12 +170,16 @@ O e2e cresce conforme os repos existem. Estado atual:
 | [`bff-service`](https://github.com/fiap-x-vcosta/bff-service) | Compose PathBase `/bff` + Redis + BDD borda pública + smoke GCP (deploy após deps) |
 | [`notificacao-service`](https://github.com/fiap-x-vcosta/notificacao-service) | Compose API+worker + BDD outbox stub + smoke GCP (e-mail real na janela) |
 | [`web`](https://github.com/fiap-x-vcosta/web) | Compose nginx `:8087` + Requestly `webBaseUrl` + TF GCS/LB/CDN + `publish-gcs` no `demo-up` |
+| [`assinatura-service`](https://github.com/fiap-x-vcosta/assinatura-service) | Compose profile `backoffice` `:8088` (build local; CI default inalterado) |
+| [`bff-admin-service`](https://github.com/fiap-x-vcosta/bff-admin-service) | Compose profile `backoffice` `:8089` PathBase `/bff-admin` |
+| [`web-admin`](https://github.com/fiap-x-vcosta/web-admin) | Compose profile `backoffice` nginx `:8090` + Requestly `webAdminBaseUrl` |
 
 ## Layout
 
 | Peça | Papel |
 |------|--------|
-| `docker-compose.yml` | Sistema + dependências locais |
+| `docker-compose.yml` | Sistema + dependências locais; profile `backoffice` (`assinatura`, `bff-admin`, `web-admin`) |
+| `docker-compose.backoffice.yml` | Override: rebuild do `autenticacao` com seed admin e `Assinatura__BaseUrl` |
 | `scripts/` | JWT, compose, init Postgres, `gh-dispatch-wait` (Pub/Sub init no compose) |
 | `tests/Bdd/` | Reqnroll (pt-BR) + fixture MP4 |
 | `e2e.sln` | Solution do BDD |

@@ -34,6 +34,16 @@ IMAGE_TAG=${IMAGE_TAG}
 
 WEB_BUILD_CONTEXT=../web
 
+AUTENTICACAO_BUILD_CONTEXT=../autenticacao-service
+ASSINATURA_BUILD_CONTEXT=../assinatura-service
+BFF_ADMIN_BUILD_CONTEXT=../bff-admin-service
+WEB_ADMIN_BUILD_CONTEXT=../web-admin
+
+SEED_ADMIN_EMAIL=admin@teste.com
+SEED_ADMIN_SENHA=
+
+NUGET_AUTH_TOKEN=
+
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=postgres

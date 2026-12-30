@@ -448,5 +448,121 @@ services:
       retries: 12
       start_period: 10s
 
+  postgres-ensure-assinatura:
+    profiles:
+      - backoffice
+    image: postgres:16
+    restart: "no"
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -euo pipefail
+        psql -h postgres -U "$${POSTGRES_USER}" -d postgres -v ON_ERROR_STOP=1 <<-EOSQL
+          SELECT 'CREATE DATABASE assinatura'
+          WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'assinatura')\gexec
+        EOSQL
+
+  assinatura:
+    profiles:
+      - backoffice
+    image: fiap-x-assinatura-service:local
+    pull_policy: build
+    build:
+      context: ${ASSINATURA_BUILD_CONTEXT:-../assinatura-service}
+      dockerfile: Dockerfile
+      secrets:
+        - nuget_token
+    ports:
+      - "8088:8080"
+    environment:
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=assinatura;Username=${POSTGRES_USER:?POSTGRES_USER is required};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required};Maximum Pool Size=15
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Hosting__MigrateOnStartup: "true"
+      DD_SERVICE: assinatura-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+      postgres-ensure-assinatura:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/assinatura/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 25s
+
+  bff-admin:
+    profiles:
+      - backoffice
+    image: fiap-x-bff-admin-service:local
+    pull_policy: build
+    build:
+      context: ${BFF_ADMIN_BUILD_CONTEXT:-../bff-admin-service}
+      dockerfile: Dockerfile
+      secrets:
+        - nuget_token
+    ports:
+      - "8089:8080"
+    environment:
+      <<: *dd-env
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:?ASPNETCORE_ENVIRONMENT is required}
+      Jwt__DefaultScheme: Usuario
+      Jwt__Schemes__Usuario__Issuer: ${JWT_ISSUER:?JWT_ISSUER is required}
+      Jwt__Schemes__Usuario__Audience: ${JWT_AUDIENCE:?JWT_AUDIENCE is required}
+      Jwt__Schemes__Usuario__RequireHttpsMetadata: "false"
+      Jwt__Schemes__Usuario__JwksUrl: http://autenticacao:8080/autenticacao/.well-known/jwks.json
+      ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
+      Downstream__Autenticacao__BaseUrl: http://autenticacao:8080
+      Downstream__Assinatura__BaseUrl: http://assinatura:8080
+      DD_SERVICE: bff-admin-service
+    depends_on:
+      autenticacao:
+        condition: service_healthy
+      assinatura:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/bff-admin/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web-admin:
+    profiles:
+      - backoffice
+    image: fiap-x-web-admin:local
+    pull_policy: build
+    build:
+      context: ${WEB_ADMIN_BUILD_CONTEXT:-../web-admin}
+      dockerfile: Dockerfile
+      args:
+        VITE_BFF_BASE_URL: /bff-admin
+    ports:
+      - "8090:8080"
+    depends_on:
+      bff-admin:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+secrets:
+  nuget_token:
+    environment: NUGET_AUTH_TOKEN
+
 volumes:
   postgres_data:
