@@ -10,4 +10,6 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
   WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'processamento')\gexec
   SELECT 'CREATE DATABASE notificacao'
   WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'notificacao')\gexec
+  SELECT 'CREATE DATABASE assinatura'
+  WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'assinatura')\gexec
 EOSQL

@@ -16,10 +16,11 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 
 | Peça | Papel |
 |------|--------|
-| `docker-compose.yml` | `autenticacao` + `upload` + `processamento` API/worker-inbox/worker + `bff` + `notificacao` API/worker + `web` (nginx; build local `WEB_BUILD_CONTEXT` → `fiap-x-web:local`) + Postgres + Redis + Pub/Sub + fake-gcs |
+| `docker-compose.yml` | `autenticacao` + `assinatura` + `upload` + `processamento` API/worker-inbox/worker + `bff` + `notificacao` API/worker + `web` (nginx; build local `WEB_BUILD_CONTEXT` → `fiap-x-web:local`) + Postgres + Redis + Pub/Sub + fake-gcs; `assinatura` build local (`ASSINATURA_BUILD_CONTEXT`); profile `backoffice`: `bff-admin` `:8089`, `web-admin` `:8090` |
+| `docker-compose.backoffice.yml` | Com `--profile backoffice`: rebuild do `autenticacao` (seed admin); CI **não** ativa o profile |
 | `scripts/compose.sh` | Wrapper: exporta `JWT_SIGNING_KEY_PEM` e chama `docker compose` |
 | `scripts/setup-local-jwt.sh` | Gera `.local/jwt` + `.env` |
-| `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` + `notificacao` (cresce com cada serviço) |
+| `scripts/init-postgres.sh` | Databases `autenticacao` + `upload` + `processamento` + `notificacao` + `assinatura` (cresce com cada serviço) |
 | `scripts/gh-dispatch-wait.sh` | Dispara workflow em outro repo e espera o run |
 | `tests/Bdd/` | Reqnroll contra o compose (auth + upload + processamento + bff + notificacao) |
 | `e2e.sln` | Solution do BDD |
@@ -44,6 +45,7 @@ Código de microsserviço, root module Terraform, manifests `k8s/` de serviço e
 
 ```bash
 ./scripts/setup-local-jwt.sh
+export NUGET_AUTH_TOKEN=… # PAT read:packages (build da imagem assinatura)
 gcloud auth configure-docker us-central1-docker.pkg.dev
 ./scripts/compose.sh pull --ignore-pull-failures
 ./scripts/compose.sh up -d --build
@@ -53,8 +55,15 @@ curl -fsS http://localhost:8083/processamento/health
 curl -fsS http://localhost:8084/bff/health
 curl -fsS http://localhost:8085/notificacao/health
 curl -fsS http://localhost:8087/health
+curl -fsS http://localhost:8088/assinatura/health
 dotnet test tests/Bdd/E2e.Bdd.csproj -c Release
 ./scripts/compose.sh down -v
+
+# Backoffice local (não entra no CI): SEED_ADMIN_SENHA no .env
+./scripts/compose.sh --profile backoffice up -d --build
+curl -fsS http://localhost:8089/bff-admin/health
+curl -fsS http://localhost:8090/health
+./scripts/compose.sh --profile backoffice down
 
 # Janela GCP (custo): Actions → demo-up → validar → demo-down
 ```

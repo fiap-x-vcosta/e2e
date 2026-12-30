@@ -34,6 +34,18 @@
           "type": "string",
           "syncValue": "http://localhost:8087"
         },
+        "assinaturaBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8088"
+        },
+        "bffAdminBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8089/bff-admin"
+        },
+        "webAdminBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8090"
+        },
         "token": {
           "type": "secret",
           "syncValue": ""
@@ -79,6 +91,18 @@
         "webBaseUrl": {
           "type": "string",
           "syncValue": "http://localhost:5173"
+        },
+        "assinaturaBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8088"
+        },
+        "bffAdminBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:8089/bff-admin"
+        },
+        "webAdminBaseUrl": {
+          "type": "string",
+          "syncValue": "http://localhost:5174"
         },
         "token": {
           "type": "secret",

@@ -11,6 +11,7 @@ concurrency:
 permissions:
   contents: read
   id-token: write
+  packages: read
 
 jobs:
   bdd:
@@ -27,6 +28,12 @@ jobs:
           repository: fiap-x-vcosta/web
           path: .deps/web
           token: ${{ secrets.DEMO_ORCHESTRATOR_PAT }}
+
+      - name: Checkout assinatura-service (build context)
+        uses: actions/checkout@v6
+        with:
+          repository: fiap-x-vcosta/assinatura-service
+          path: .deps/assinatura-service
 
       - name: Check required org vars
         env:
@@ -106,12 +113,14 @@ jobs:
       - name: Compose up
         # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
         # Stub forçado: CI nunca chama SendGrid mesmo se o runner tiver secrets no ambiente.
-        # web: sempre build a partir de .deps/web (sem imagem no AR).
+        # web e assinatura: build local (front publica via GCS; assinatura ainda sem build-push).
         env:
           EMAIL_USE_STUB: "true"
           SENDGRID_API_KEY: ""
           SENDGRID_EMAIL: ""
           WEB_BUILD_CONTEXT: .deps/web
+          ASSINATURA_BUILD_CONTEXT: .deps/assinatura-service
+          NUGET_AUTH_TOKEN: ${{ github.token }}
         run: ./scripts/compose.sh up -d --build
 
       - name: Wait health endpoints
@@ -124,6 +133,7 @@ jobs:
             "http://localhost:8084/bff/health"
             "http://localhost:8085/notificacao/health"
             "http://localhost:8087/health"
+            "http://localhost:8088/assinatura/health"
           )
           for url in "${endpoints[@]}"; do
             ok=0
