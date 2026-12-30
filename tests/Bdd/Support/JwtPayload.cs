@@ -7,6 +7,20 @@ internal static class JwtPayload
 {
     public static Guid ReadSub(string token)
     {
+        if (!Guid.TryParse(ReadClaim(token, "sub"), out var userId))
+        {
+            throw new InvalidOperationException("JWT sem claim sub UUID.");
+        }
+
+        return userId;
+    }
+
+    public static string ReadRole(string token) =>
+        ReadClaim(token, "role")
+        ?? throw new InvalidOperationException("JWT sem claim role.");
+
+    private static string? ReadClaim(string token, string name)
+    {
         var parts = token.Split('.', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2)
         {
@@ -28,13 +42,6 @@ internal static class JwtPayload
 
         var json = Encoding.UTF8.GetString(Convert.FromBase64String(payload));
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("sub", out var sub)
-            || sub.GetString() is not { Length: > 0 } value
-            || !Guid.TryParse(value, out var userId))
-        {
-            throw new InvalidOperationException("JWT sem claim sub UUID.");
-        }
-
-        return userId;
+        return doc.RootElement.TryGetProperty(name, out var claim) ? claim.GetString() : null;
     }
 }

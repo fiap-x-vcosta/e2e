@@ -33,16 +33,10 @@ GCP_AR_REPOSITORY=${GCP_AR_REPOSITORY}
 IMAGE_TAG=${IMAGE_TAG}
 
 WEB_BUILD_CONTEXT=../web
-ASSINATURA_BUILD_CONTEXT=../assinatura-service
-
-AUTENTICACAO_BUILD_CONTEXT=../autenticacao-service
-BFF_ADMIN_BUILD_CONTEXT=../bff-admin-service
 WEB_ADMIN_BUILD_CONTEXT=../web-admin
 
 SEED_ADMIN_EMAIL=admin@teste.com
-SEED_ADMIN_SENHA=
-
-NUGET_AUTH_TOKEN=
+SEED_ADMIN_SENHA=$(openssl rand -hex 16)
 
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
@@ -66,7 +60,7 @@ SENDGRID_API_KEY=
 DD_API_KEY=
 DD_SITE=datadoghq.com
 EOF
-  echo "Criado $env_file"
+  echo "Criado $env_file (SEED_ADMIN_SENHA aleatória)"
 else
   echo "$env_file já existe — mantido."
 fi

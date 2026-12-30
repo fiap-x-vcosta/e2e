@@ -11,7 +11,6 @@ concurrency:
 permissions:
   contents: read
   id-token: write
-  packages: read
 
 jobs:
   bdd:
@@ -28,12 +27,6 @@ jobs:
           repository: fiap-x-vcosta/web
           path: .deps/web
           token: ${{ secrets.DEMO_ORCHESTRATOR_PAT }}
-
-      - name: Checkout assinatura-service (build context)
-        uses: actions/checkout@v6
-        with:
-          repository: fiap-x-vcosta/assinatura-service
-          path: .deps/assinatura-service
 
       - name: Check required org vars
         env:
@@ -74,7 +67,12 @@ jobs:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION }}
           GCP_AR_REPOSITORY: ${{ vars.GCP_AR_REPOSITORY }}
-        run: ./scripts/setup-local-jwt.sh
+        run: |
+          set -euo pipefail
+          ./scripts/setup-local-jwt.sh
+          senha="$(sed -n 's/^SEED_ADMIN_SENHA=//p' .env)"
+          [[ -n "$senha" ]] || { echo "SEED_ADMIN_SENHA vazia no .env" >&2; exit 1; }
+          echo "::add-mask::$senha"
 
       # Key = digests de :latest no AR (API leve). Hit → load local; miss → pull + save.
       # Assim o CI acompanha o latest sem mudar código e sem egress em todo run.
@@ -113,14 +111,12 @@ jobs:
       - name: Compose up
         # Sem --wait: pubsub-init é one-shot (exit 0) e o Compose trata como falha no wait.
         # Stub forçado: CI nunca chama SendGrid mesmo se o runner tiver secrets no ambiente.
-        # web e assinatura: build local (front publica via GCS; assinatura ainda sem build-push).
+        # web: build local (front publica via GCS).
         env:
           EMAIL_USE_STUB: "true"
           SENDGRID_API_KEY: ""
           SENDGRID_EMAIL: ""
           WEB_BUILD_CONTEXT: .deps/web
-          ASSINATURA_BUILD_CONTEXT: .deps/assinatura-service
-          NUGET_AUTH_TOKEN: ${{ github.token }}
         run: ./scripts/compose.sh up -d --build
 
       - name: Wait health endpoints
@@ -134,6 +130,7 @@ jobs:
             "http://localhost:8085/notificacao/health"
             "http://localhost:8087/health"
             "http://localhost:8088/assinatura/health"
+            "http://localhost:8089/bff-admin/health"
           )
           for url in "${endpoints[@]}"; do
             ok=0

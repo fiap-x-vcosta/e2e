@@ -9,6 +9,8 @@ SERVICES=(
   processamento-service
   bff-service
   notificacao-service
+  assinatura-service
+  bff-admin-service
 )
 
 require_env() {

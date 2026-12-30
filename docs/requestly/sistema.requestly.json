@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "1.1.0",
-    "exportedAt": "2026-12-02T00:00:00.000Z",
+    "exportedAt": "2026-12-30T00:00:00.000Z",
     "exportedUsing": "Requestly API Client"
   },
   "records": [
@@ -17,7 +17,7 @@
         }
       },
       "rank": "a0",
-      "description": "Fluxo e2e: auth, upload, listagem, cancelamento, progresso, zip e health notificacao. Environments: environments/fiap-x.requestly.json."
+      "description": "Fluxo e2e: auth, upload, listagem, cancelamento, progresso, zip, health e backoffice. Environments: environments/fiap-x.requestly.json."
     },
     {
       "id": "a1000001-0000-4000-8000-000000000010",
@@ -132,6 +132,56 @@
         }
       },
       "rank": "a3"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000015",
+      "name": "health-assinatura",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{assinaturaBaseUrl}}/assinatura/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a4"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000016",
+      "name": "health-bff-admin",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000010",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/health",
+          "method": "GET",
+          "headers": [],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a5"
     },
     {
       "id": "a1000001-0000-4000-8000-000000000020",
@@ -527,6 +577,199 @@
         }
       },
       "rank": "a1"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000080",
+      "name": "08-backoffice",
+      "type": "collection",
+      "parentId": "a1000001-0000-4000-8000-000000000001",
+      "deleted": false,
+      "data": {
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a7",
+      "description": "Backoffice via /bff-admin. Preencha adminSenha (SEED_ADMIN_SENHA do .env) e rode registro ou login antes, para ter userId."
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000081",
+      "name": "POST login admin",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000080",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/auth/login",
+          "method": "POST",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "raw",
+            "raw": "{\n  \"email\": \"admin@teste.com\",\n  \"senha\": \"{{adminSenha}}\"\n}",
+            "rawContentType": "application/json"
+          },
+          "contentType": "raw"
+        },
+        "auth": {
+          "type": "inherit"
+        },
+        "scripts": {
+          "postResponse": "var j = rq.response.json(); if (j && j.token) { rq.environment.set(\"adminToken\", j.token); }"
+        }
+      },
+      "rank": "a0"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000082",
+      "name": "GET usuarios",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000080",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/usuarios?limit=20",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{adminToken}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a1"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000083",
+      "name": "PUT plano do usuario",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000080",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/usuarios/{{userId}}/plano",
+          "method": "PUT",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Content-Type",
+              "value": "application/json",
+              "isEnabled": true,
+              "description": ""
+            },
+            {
+              "id": 2,
+              "key": "Authorization",
+              "value": "Bearer {{adminToken}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "raw",
+            "raw": "{\n  \"plano\": \"padrao\"\n}",
+            "rawContentType": "application/json"
+          },
+          "contentType": "raw"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a2"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000084",
+      "name": "GET limites do usuario",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000080",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{assinaturaBaseUrl}}/system/assinatura/limites/{{userId}}",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "X-Service-Key",
+              "value": "{{serviceAuthKey}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a3"
+    },
+    {
+      "id": "a1000001-0000-4000-8000-000000000085",
+      "name": "GET usuarios com token comum (403)",
+      "type": "api",
+      "parentId": "a1000001-0000-4000-8000-000000000080",
+      "deleted": false,
+      "data": {
+        "type": "http",
+        "request": {
+          "url": "{{bffAdminBaseUrl}}/usuarios?limit=20",
+          "method": "GET",
+          "headers": [
+            {
+              "id": 1,
+              "key": "Authorization",
+              "value": "Bearer {{token}}",
+              "isEnabled": true,
+              "description": ""
+            }
+          ],
+          "queryParams": [],
+          "pathVariables": [],
+          "body": {
+            "contentType": "none"
+          },
+          "contentType": "none"
+        },
+        "auth": {
+          "type": "inherit"
+        }
+      },
+      "rank": "a4"
     }
   ],
   "environments": [],

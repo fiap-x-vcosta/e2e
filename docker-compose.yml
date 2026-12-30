@@ -168,6 +168,8 @@ services:
       ServiceAuth__Key: ${SERVICE_AUTH_KEY:?SERVICE_AUTH_KEY is required}
       Assinatura__BaseUrl: http://assinatura:8080
       Assinatura__TimeoutSeconds: "5"
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-admin@teste.com}
+      SeedAdmin__Senha: ${SEED_ADMIN_SENHA:?SEED_ADMIN_SENHA is required}
       DD_SERVICE: autenticacao-service
     depends_on:
       postgres:
@@ -472,13 +474,7 @@ services:
         EOSQL
 
   assinatura:
-    image: fiap-x-assinatura-service:local
-    pull_policy: build
-    build:
-      context: ${ASSINATURA_BUILD_CONTEXT:-../assinatura-service}
-      dockerfile: Dockerfile
-      secrets:
-        - nuget_token
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/assinatura-service:${IMAGE_TAG:-latest}
     ports:
       - "8088:8080"
     environment:
@@ -502,15 +498,7 @@ services:
       start_period: 25s
 
   bff-admin:
-    profiles:
-      - backoffice
-    image: fiap-x-bff-admin-service:local
-    pull_policy: build
-    build:
-      context: ${BFF_ADMIN_BUILD_CONTEXT:-../bff-admin-service}
-      dockerfile: Dockerfile
-      secrets:
-        - nuget_token
+    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/bff-admin-service:${IMAGE_TAG:-latest}
     ports:
       - "8089:8080"
     environment:
@@ -559,10 +547,6 @@ services:
       timeout: 3s
       retries: 12
       start_period: 10s
-
-secrets:
-  nuget_token:
-    environment: NUGET_AUTH_TOKEN
 
 volumes:
   postgres_data:
