@@ -152,7 +152,7 @@ services:
         condition: service_started
 
   autenticacao:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/autenticacao-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/autenticacao-service:${IMAGE_TAG:-latest}
     ports:
       - "8081:8080"
     environment:
@@ -184,7 +184,7 @@ services:
       start_period: 20s
 
   upload:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/upload-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/upload-service:${IMAGE_TAG:-latest}
     ports:
       - "8082:8080"
     environment: &upload-env
@@ -234,7 +234,7 @@ services:
       start_period: 25s
 
   upload-worker:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/upload-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/upload-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *upload-env
@@ -256,7 +256,7 @@ services:
         condition: service_completed_successfully
 
   processamento-api:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/processamento-service:${IMAGE_TAG:-latest}
     ports:
       - "8083:8080"
     environment: &processamento-env
@@ -297,7 +297,7 @@ services:
       start_period: 25s
 
   processamento-worker-inbox:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/processamento-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *processamento-env
@@ -316,7 +316,7 @@ services:
         condition: service_completed_successfully
 
   processamento-worker:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/processamento-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/processamento-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *processamento-env
@@ -337,7 +337,7 @@ services:
         condition: service_completed_successfully
 
   bff:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/bff-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/bff-service:${IMAGE_TAG:-latest}
     ports:
       - "8084:8080"
     environment:
@@ -374,7 +374,7 @@ services:
       start_period: 20s
 
   notificacao:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/notificacao-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/notificacao-service:${IMAGE_TAG:-latest}
     ports:
       - "8085:8080"
     environment: &notificacao-env
@@ -414,7 +414,7 @@ services:
       start_period: 25s
 
   notificacao-worker:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/notificacao-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/notificacao-service:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:
       <<: *notificacao-env
@@ -434,7 +434,7 @@ services:
         condition: service_completed_successfully
 
   web:
-    # Sem imagem no AR (front publica via GCS). Só build local — pull_policy evita pull no Hub.
+    # Sem imagem no registry (front publica via GCS). Só build local — pull_policy evita pull no Hub.
     image: fiap-x-web:local
     pull_policy: build
     build:
@@ -474,7 +474,7 @@ services:
         EOSQL
 
   assinatura:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/assinatura-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/assinatura-service:${IMAGE_TAG:-latest}
     ports:
       - "8088:8080"
     environment:
@@ -498,7 +498,7 @@ services:
       start_period: 25s
 
   bff-admin:
-    image: ${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT_ID:?}/${GCP_AR_REPOSITORY:?}/bff-admin-service:${IMAGE_TAG:-latest}
+    image: ${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}/bff-admin-service:${IMAGE_TAG:-latest}
     ports:
       - "8089:8080"
     environment:

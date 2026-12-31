@@ -18,12 +18,12 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs) — [arquitetu
 
 | Tipo | Quando | Automático? |
 |------|--------|-------------|
-| **CI** (BDD / Compose) | PR / push | Sim — imagens AR com cache GHA (key = digests de `:latest`; hit evita egress) |
+| **CI** (BDD / Compose) | PR / push | Sim — imagens públicas do GHCR, sem acesso à GCP |
 | **`demo-up` / `demo-down`** | Smoke GCP / janela demo | Só manual |
 
 Merge em `main` **nunca** sobe stack na GCP. Após qualquer smoke, **`demo-down` é obrigatório** (custo).
 
-## Compose local (imagens do Artifact Registry)
+## Compose local (imagens do GHCR)
 
 | Host | Serviço |
 |------|---------|
@@ -50,8 +50,8 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ### Pré-requisitos
 
-1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service`, `notificacao-service`, `assinatura-service` e `bff-admin-service` (`${IMAGE_TAG:-latest}`) no Artifact Registry. O `web` **não** está no AR (publish-gcs); o compose sempre **builda** do clone local (`WEB_BUILD_CONTEXT`, default `../web`, tag `fiap-x-web:local`).
-2. ADC / login GCP com permissão de **pull** no Artifact Registry.
+1. Imagens `autenticacao-service`, `upload-service`, `processamento-service`, `bff-service`, `notificacao-service`, `assinatura-service` e `bff-admin-service` (`${IMAGE_TAG:-latest}`) no GHCR (`ghcr.io/fiap-x-vcosta`), publicadas pelo `build-push` de cada serviço. O `web` **não** tem imagem publicada (publish-gcs); o compose sempre **builda** do clone local (`WEB_BUILD_CONTEXT`, default `../web`, tag `fiap-x-web:local`).
+2. Nenhum login: as imagens são públicas. `IMAGE_REGISTRY` no `.env` troca o registry.
 3. Docker Compose v2.
 4. Compose dos serviços individuais **parado** se estiver usando as portas `5432` / `8081`–`8085` / `8087`–`8089` / `4443`.
 5. Clone do [`web`](https://github.com/fiap-x-vcosta/web) irmão a este repo (ou ajuste `WEB_BUILD_CONTEXT` no `.env`).
@@ -59,9 +59,7 @@ No compose, `upload` aponta `Processamento__BaseUrl` para `processamento-api`. U
 
 ```bash
 ./scripts/setup-local-jwt.sh
-gcloud auth login   # se ainda não
-gcloud auth configure-docker "${GCP_REGION:-us-central1}-docker.pkg.dev"
-./scripts/compose.sh pull --ignore-pull-failures
+./scripts/compose.sh pull --ignore-buildable
 ./scripts/compose.sh up -d --build
 ```
 
@@ -195,7 +193,7 @@ O e2e cresce conforme os repos existem. Estado atual:
 | `tests/Bdd/` | Reqnroll (pt-BR) + fixture MP4 |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collections e environments compartilhados |
-| `.github/workflows/ci.yml` | WIF + compose AR (cache por digest) + BDD |
+| `.github/workflows/ci.yml` | Compose (imagens do GHCR) + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
 | `.github/workflows/demo-phase-*.yml` | Matrix por repo |
 | `.cursor/rules/` | Regras para agentes |
