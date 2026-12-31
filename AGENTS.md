@@ -24,7 +24,7 @@ Canon de produto: [`docs`](https://github.com/fiap-x-vcosta/docs).
 | `tests/Bdd/` | Reqnroll contra o compose (auth + upload + processamento + bff + notificacao + backoffice) |
 | `e2e.sln` | Solution do BDD |
 | `docs/requestly/` | Collection e2e + environments compartilhados (`fiap-x.requestly.json`) |
-| `.github/workflows/ci.yml` | WIF + compose AR + BDD |
+| `.github/workflows/ci.yml` | Compose (imagens do GHCR) + BDD |
 | `.github/workflows/demo-up.yml` / `demo-down.yml` | Orquestradores GCP manuais |
 | `.github/workflows/demo-phase-*.yml` | Matrix por repo (`infra-k8s` ∥ `infra-events` + serviços + `web`/`web-admin` TF/publish + health checks) |
 | `.cursor/rules/` | Regras obrigatórias para agentes |
@@ -44,8 +44,7 @@ Código de microsserviço, root module Terraform, manifests `k8s/` de serviço e
 
 ```bash
 ./scripts/setup-local-jwt.sh
-gcloud auth configure-docker us-central1-docker.pkg.dev
-./scripts/compose.sh pull --ignore-pull-failures
+./scripts/compose.sh pull --ignore-buildable
 ./scripts/compose.sh up -d --build
 curl -fsS http://localhost:8081/autenticacao/health
 curl -fsS http://localhost:8082/upload/health

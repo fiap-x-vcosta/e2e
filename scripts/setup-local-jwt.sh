@@ -19,17 +19,13 @@ fi
 
 env_file="$root/.env"
 if [[ ! -f "$env_file" ]]; then
-  GCP_REGION="${GCP_REGION:-us-central1}"
-  GCP_PROJECT_ID="${GCP_PROJECT_ID:-fiap-x-vcosta}"
-  GCP_AR_REPOSITORY="${GCP_AR_REPOSITORY:-fiap-x}"
+  IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io/fiap-x-vcosta}"
   IMAGE_TAG="${IMAGE_TAG:-latest}"
 
   cat >"$env_file" <<EOF
 ASPNETCORE_ENVIRONMENT=Development
 
-GCP_REGION=${GCP_REGION}
-GCP_PROJECT_ID=${GCP_PROJECT_ID}
-GCP_AR_REPOSITORY=${GCP_AR_REPOSITORY}
+IMAGE_REGISTRY=${IMAGE_REGISTRY}
 IMAGE_TAG=${IMAGE_TAG}
 
 WEB_BUILD_CONTEXT=../web
@@ -66,4 +62,3 @@ else
 fi
 
 echo "Use ./scripts/compose.sh up -d (exporta JWT_SIGNING_KEY_PEM a partir de .local/jwt)."
-echo "Antes: gcloud auth configure-docker \${GCP_REGION:-us-central1}-docker.pkg.dev"
