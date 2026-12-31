@@ -11,8 +11,26 @@ env:
   POLL_SECONDS: "20"
 
 jobs:
+  deploy-assinatura:
+    name: assinatura-service
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Dispatch deploy
+        env:
+          DEMO_ORCHESTRATOR_PAT: ${{ secrets.DEMO_ORCHESTRATOR_PAT }}
+        run: |
+          set -euo pipefail
+          echo "$DEMO_ORCHESTRATOR_PAT" | gh auth login --with-token
+          chmod +x scripts/gh-dispatch-wait.sh
+          ./scripts/gh-dispatch-wait.sh assinatura-service deploy.yml
+
   deploy-core:
     name: ${{ matrix.repo }}
+    needs: deploy-assinatura
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -37,10 +55,16 @@ jobs:
           ./scripts/gh-dispatch-wait.sh "${{ matrix.repo }}" deploy.yml
 
   deploy-bff:
-    name: bff-service
+    name: ${{ matrix.repo }}
     needs: deploy-core
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - bff-service
+          - bff-admin-service
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -52,13 +76,19 @@ jobs:
           set -euo pipefail
           echo "$DEMO_ORCHESTRATOR_PAT" | gh auth login --with-token
           chmod +x scripts/gh-dispatch-wait.sh
-          ./scripts/gh-dispatch-wait.sh bff-service deploy.yml
+          ./scripts/gh-dispatch-wait.sh "${{ matrix.repo }}" deploy.yml
 
   publish-web:
-    name: web publish-gcs
+    name: ${{ matrix.repo }} publish-gcs
     needs: deploy-bff
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - web
+          - web-admin
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -70,7 +100,7 @@ jobs:
           set -euo pipefail
           echo "$DEMO_ORCHESTRATOR_PAT" | gh auth login --with-token
           chmod +x scripts/gh-dispatch-wait.sh
-          ./scripts/gh-dispatch-wait.sh web publish-gcs.yml
+          ./scripts/gh-dispatch-wait.sh "${{ matrix.repo }}" publish-gcs.yml
 
   smoke:
     name: smoke GCP
@@ -78,11 +108,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: HTTPS health (bff + www + apex redirect)
+      - name: HTTPS health (bff + bff-admin + www + admin + apex redirect)
         run: |
           set -euo pipefail
           bff="https://api.vcosta-fiap.online/bff/health"
+          bff_admin="https://api.vcosta-fiap.online/bff-admin/health"
           www="https://www.vcosta-fiap.online/"
+          admin="https://admin.vcosta-fiap.online/"
           apex="https://vcosta-fiap.online/"
 
           wait_ok() {
@@ -100,7 +132,9 @@ jobs:
           }
 
           wait_ok "$bff"
+          wait_ok "$bff_admin"
           wait_ok "$www"
+          wait_ok "$admin"
 
           redirect_ok=0
           for _ in $(seq 1 30); do
